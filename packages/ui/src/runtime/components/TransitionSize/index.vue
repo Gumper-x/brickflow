@@ -14,13 +14,13 @@
 </template>
 
 <script lang="ts" setup>
-  import { computed, nextTick, ref } from 'vue'
+  import { computed } from 'vue'
 
   const props = withDefaults(
     defineProps<{
       dimension?: 'height' | 'width'
       duration?: number
-      expandClasses?: ''
+      expandClasses?: string
       flexDirection?: 'center' | 'end' | 'start'
       flexParent?: Element | null
       mode?: 'default' | 'in-out' | 'out-in'
@@ -32,132 +32,152 @@
       expandClasses: '',
       flexDirection: 'start',
       flexParent: undefined,
-      gap: 0,
       mode: undefined,
       name: undefined,
     },
   )
 
-  const gap = ref(0)
-
   const sizeName = computed(() => props.dimension)
   const scrollName = computed(() => (props.dimension === 'height' ? 'offsetHeight' : 'offsetWidth'))
+  const transitionProps = computed(() =>
+    props.dimension === 'height' ? 'clip-path, margin-top, margin-bottom' : 'clip-path, margin-left, margin-right',
+  )
   const expandClass = computed(() => {
-    return (props.expandClasses || '!transition-all !ease-in-out').split(' ')
+    return props.expandClasses ? props.expandClasses.split(' ') : ['!ease-in-out']
   })
+
+  const getGap = (): number => {
+    if (!props.flexParent) {
+      return 0
+    }
+    return parseInt(window.getComputedStyle(props.flexParent).gap, 10) || 0
+  }
+
+  const getCollapsedClipPath = (): string => {
+    const isHeight = props.dimension === 'height'
+    switch (props.flexDirection) {
+      case 'center':
+        return isHeight ? 'inset(50% 0% 50% 0%)' : 'inset(0% 50% 0% 50%)'
+      case 'end':
+        return isHeight ? 'inset(100% 0% 0% 0%)' : 'inset(0% 0% 0% 100%)'
+      case 'start':
+      default:
+        return isHeight ? 'inset(0% 0% 100% 0%)' : 'inset(0% 100% 0% 0%)'
+    }
+  }
+
+  const setNegativeMargin = (el: HTMLElement, value: number): void => {
+    const isHeight = props.dimension === 'height'
+    const startProp = isHeight ? 'marginTop' : 'marginLeft'
+    const endProp = isHeight ? 'marginBottom' : 'marginRight'
+
+    if (value === 0) {
+      el.style[startProp] = ''
+      el.style[endProp] = ''
+      return
+    }
+
+    switch (props.flexDirection) {
+      case 'center':
+        el.style[startProp] = `-${value / 2}px`
+        el.style[endProp] = `-${value / 2}px`
+        break
+      case 'end':
+        el.style[startProp] = `-${value}px`
+        break
+      case 'start':
+      default:
+        el.style[endProp] = `-${value}px`
+        break
+    }
+  }
+
+  const prepareElement = (el: HTMLElement, size: number): void => {
+    el.style[sizeName.value] = `${size}px`
+    el.style.setProperty('flex-shrink', '0', 'important')
+    el.style.setProperty('flex-grow', '0', 'important')
+    el.style.transitionProperty = transitionProps.value
+    el.style.contain = 'layout style'
+    el.style.willChange = 'clip-path'
+  }
 
   const beforeStart = (event: Element): void => {
     const el = event as HTMLElement
-    el.style.setProperty('transition-duration', `${0}ms`, 'important')
+    el.style.setProperty('transition-duration', '0ms', 'important')
   }
+
   const start = (event: Element): void => {
     const el = event as HTMLElement
-    el.dataset.oldOverflow = el.style.overflow
 
-    // Wait until component mounted to get proper height
-    nextTick(() => {
-      releasePadding(el)
-      const height = el[scrollName.value]
-      shrinkPadding(el)
-      shrink(el)
-      el.style.overflow = 'hidden'
+    const size = el[scrollName.value]
+    if (size === 0) {
+      return
+    }
+    const gap = getGap()
+
+    prepareElement(el, size)
+    el.classList.add(...expandClass.value)
+    el.style.clipPath = getCollapsedClipPath()
+    setNegativeMargin(el, size + gap)
+
+    requestAnimationFrame(() => {
       requestAnimationFrame(() => {
         el.style.setProperty('transition-duration', `${props.duration}ms`, 'important')
-        if (height === 0) {
-          el.style[sizeName.value] = ''
-          releasePadding(el)
-        } else {
-          el.style[sizeName.value] = `${height}px`
-          releasePadding(el)
-          setNegativeMargin(el, 0)
-        }
+        el.style.clipPath = 'inset(0% 0% 0% 0%)'
+        setNegativeMargin(el, 0)
       })
     })
   }
+
   const afterEnter = (event: Element): void => {
-    const el = event as HTMLElement
-    release(el)
+    release(event as HTMLElement)
   }
+
   const beforeLeave = (event: Element): void => {
     const el = event as HTMLElement
-    const computedStyle = getComputedStyle(el)
-    el.dataset.oldOverflow = computedStyle.overflow
 
-    el.style[sizeName.value] = `${el[scrollName.value]}px`
-    if (props.flexParent) {
-      el.style.setProperty('flex-shrink', '0', 'important')
-      el.style.setProperty('flex-grow', '0', 'important')
-    }
-    el.style.overflow = 'hidden'
+    const size = el[scrollName.value]
+    el.dataset.transitionSize = String(size)
+    el.dataset.transitionGap = String(getGap())
+
+    prepareElement(el, size)
+    el.style.clipPath = 'inset(0% 0% 0% 0%)'
+    el.style.pointerEvents = 'none'
   }
+
   const leave = (event: Element): void => {
     const el = event as HTMLElement
-    if (el[scrollName.value] !== 0) {
-      el.style.setProperty('transition-duration', `${props.duration}ms`, 'important')
-      shrink(el)
+    const size = Number(el.dataset.transitionSize || 0)
+    const gap = Number(el.dataset.transitionGap || 0)
+
+    if (size !== 0) {
+      el.classList.add(...expandClass.value)
+
+      requestAnimationFrame(() => {
+        el.style.setProperty('transition-duration', `${props.duration}ms`, 'important')
+        el.style.clipPath = getCollapsedClipPath()
+        setNegativeMargin(el, size + gap)
+      })
     }
   }
+
   const afterLeave = (event: Element): void => {
-    const el = event as HTMLElement
-    release(el)
+    release(event as HTMLElement)
   }
 
   function release(el: HTMLElement): void {
     el.classList.remove(...expandClass.value)
+    el.style.transitionProperty = ''
     el.style.transitionDuration = ''
     el.style.flexGrow = ''
     el.style.flexShrink = ''
     el.style[sizeName.value] = ''
-    el.style.overflow = String(el.dataset.oldOverflow)
+    el.style.clipPath = ''
+    el.style.contain = ''
+    el.style.willChange = ''
+    el.style.pointerEvents = ''
+    delete el.dataset.transitionSize
+    delete el.dataset.transitionGap
     setNegativeMargin(el, 0)
-    releasePadding(el)
-  }
-  function releasePadding(el: HTMLElement): void {
-    if (props.dimension === 'height') {
-      el.style.paddingTop = ''
-      el.style.paddingBottom = ''
-    } else {
-      el.style.paddingLeft = ''
-      el.style.paddingRight = ''
-    }
-  }
-
-  function setNegativeMargin(el: HTMLElement, value?: number): void {
-    if (value === undefined || !props.flexParent) {
-      return
-    }
-    switch (props.flexDirection) {
-      case 'center':
-        el.style[props.dimension === 'height' ? 'marginTop' : 'marginLeft'] = value ? `-${value / 2}px` : ''
-        el.style[props.dimension === 'height' ? 'marginBottom' : 'marginRight'] = value ? `-${value / 2}px` : ''
-        break
-      case 'end':
-        el.style[props.dimension === 'height' ? 'marginTop' : 'marginLeft'] = value ? `-${value}px` : ''
-        break
-      case 'start':
-        el.style[props.dimension === 'height' ? 'marginBottom' : 'marginRight'] = value ? `-${value}px` : ''
-        break
-      default:
-    }
-  }
-
-  function shrink(el: HTMLElement): void {
-    el.classList.add(...expandClass.value)
-    el.style.flexGrow = '0'
-    el.style[sizeName.value] = '0'
-    shrinkPadding(el)
-    if (props.flexParent) {
-      gap.value = parseInt(window.getComputedStyle(props.flexParent)?.gap) || 0
-      setNegativeMargin(el, gap.value)
-    }
-  }
-  function shrinkPadding(el: HTMLElement): void {
-    if (props.dimension === 'height') {
-      el.style.paddingTop = '0'
-      el.style.paddingBottom = '0'
-    } else {
-      el.style.paddingLeft = '0'
-      el.style.paddingRight = '0'
-    }
   }
 </script>
