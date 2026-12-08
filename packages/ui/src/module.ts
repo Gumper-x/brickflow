@@ -725,7 +725,17 @@ export default defineNuxtModule<ModuleOptions>({
     ])
     addPlugin({ mode: 'all', src: resolver.resolve('./runtime/plugins/dialog') })
     addComponentsDir({
-      ignore: ['**/*.demo.vue', '**/Dialog/Host.vue', '**/Dialog/DemoContent.vue'],
+      ignore: [
+        '**/*.demo.vue',
+        '**/Dialog/Host.vue',
+        '**/Dialog/DemoContent.vue',
+        '**/Select/Demo*.vue',
+        '**/Select/List.vue',
+        '**/Select/Search.vue',
+        '**/Select/Sheet.vue',
+        '**/Select/context.ts',
+        '**/Select/demo-data.ts',
+      ],
       path: resolver.resolve('./runtime/components'),
       pathPrefix: false,
       prefix: options.componentPrefix ?? 'Brick',

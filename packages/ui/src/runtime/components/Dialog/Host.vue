@@ -196,7 +196,7 @@
   function focusPanel(): void {
     const panel = topPanel()
     if (panel) {
-      const first = focusableElements(panel)[0]
+      const first = panel.querySelector<HTMLElement>('[data-dialog-autofocus]') ?? focusableElements(panel)[0]
       if (first) {
         first.focus()
         return
@@ -460,9 +460,9 @@
   }
 
   watch(
-    () => props.dialog.stack.length,
-    (length) => {
-      if (length) {
+    () => props.dialog.stack.some((entry) => entry.options.lockScroll),
+    (locked) => {
+      if (locked) {
         if (!previousOverflow) {
           previousOverflow = document.body.style.overflow || 'auto'
         }

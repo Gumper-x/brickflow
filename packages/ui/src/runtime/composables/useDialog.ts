@@ -24,6 +24,8 @@ export interface DialogHandle {
 }
 
 export interface DialogOptions {
+  /** Lock page scrolling while the dialog is open. Defaults to true. */
+  lockScroll?: boolean
   /** Dialog position, optionally overridden for each screen range. Defaults to center. */
   placement?: DialogPlacementConfig
   /** Prevent backdrop, Escape, and swipe dismissal. Defaults to false. */
@@ -89,6 +91,7 @@ export function createDialogController(
         id,
         options: {
           elasticHeight: defaultOptions.elasticHeight ?? true,
+          lockScroll: options.lockScroll ?? defaultOptions.lockScroll ?? true,
           placement: options.placement ?? defaultOptions.placement ?? 'center',
           preventClose: options.preventClose ?? defaultOptions.preventClose ?? false,
         },
