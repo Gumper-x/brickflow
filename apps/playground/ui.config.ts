@@ -134,6 +134,30 @@ export default defineBrickflowUi({
       },
       variantDefault: 'solid',
     },
+    slider: {
+      serverMaxWidth: 1920,
+      variantClasses: {
+        line: {
+          dot: UI_STYLE.variant.line.dot,
+          dotActive: UI_STYLE.variant.line.dotActive,
+          dotElapsed: UI_STYLE.variant.line.dotElapsed,
+          dotList: UI_STYLE.variant.line.dotList,
+        },
+        round: {
+          dot: UI_STYLE.variant.round.dot,
+          dotActive: UI_STYLE.variant.round.dotActive,
+          dotElapsed: UI_STYLE.variant.round.dotElapsed,
+          dotList: UI_STYLE.variant.round.dotList,
+        },
+        small: {
+          dot: UI_STYLE.variant.small.dot,
+          dotActive: UI_STYLE.variant.small.dotActive,
+          dotElapsed: UI_STYLE.variant.small.dotElapsed,
+          dotList: UI_STYLE.variant.small.dotList,
+        },
+      },
+      variantDefault: 'round',
+    },
   },
   uiStyles: {
     button: {
@@ -324,6 +348,34 @@ export default defineBrickflowUi({
             'global-border-gradient global-border-gradient-half ring-inset aria-invalid:bg-danger-950/30 aria-invalid:ring-1 aria-invalid:ring-danger-900',
           icon: 'text-plain-500',
           label: 'text-plain-300',
+        },
+      },
+    },
+    slider: {
+      base: 'w-full select-none',
+      slide: 'transition-opacity duration-200 ease-in-out',
+      slideInactive: 'opacity-60',
+      track: 'transition-transform duration-800 ease-slider motion-reduce:transition-none',
+      trackReleased: 'duration-500',
+      variant: {
+        line: {
+          dot: 'h-1 flex-1 cursor-pointer rounded-full bg-plain-200/30 transition-colors duration-300',
+          dotActive: 'bg-plain-200',
+          dotElapsed: 'bg-plain-200/60',
+          dotList: 'absolute inset-x-0 top-2 z-10 flex gap-1 px-4',
+        },
+        round: {
+          dot: 'size-3 cursor-pointer rounded-full bg-plain-200/30 transition-colors duration-300 mb:size-2',
+          dotActive: 'bg-main-400',
+          dotElapsed: 'bg-plain-200/60',
+          dotList:
+            'pointer-events-none absolute inset-x-0 bottom-4 z-10 flex justify-center gap-3 *:pointer-events-auto mb:bottom-3 mb:gap-2',
+        },
+        small: {
+          dot: 'size-1.5 cursor-pointer rounded-full bg-plain-200/20 transition-colors duration-300',
+          dotActive: 'bg-plain-200/80',
+          dotElapsed: 'bg-plain-200/40',
+          dotList: 'mt-3 flex justify-end gap-1',
         },
       },
     },
