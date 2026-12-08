@@ -69,6 +69,8 @@
     | 'sheet'
     | 'sheetClose'
     | 'sheetHeader'
+    | 'sheetLayer'
+    | 'sheetPanel'
     | 'sheetSearch'
     | 'sheetTitle'
     | 'trailing'
@@ -599,7 +601,14 @@
     const handle = dialog.open(
       Sheet,
       { ctx },
-      { lockScroll: props.bodyScrollLock ?? UI_CONFIG.bodyScrollLock.sheet, placement: 'bottom' },
+      {
+        lockScroll: props.bodyScrollLock ?? UI_CONFIG.bodyScrollLock.sheet,
+        placement: 'bottom',
+        ui: {
+          layer: twMerge(UI_STYLE.sheetLayer, ui.value.sheetLayer),
+          panel: twMerge(UI_STYLE.sheetPanel, ui.value.sheetPanel),
+        },
+      },
     )
     sheetId.value = handle.id
   }

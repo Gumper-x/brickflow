@@ -30,10 +30,19 @@ export interface DialogOptions {
   placement?: DialogPlacementConfig
   /** Prevent backdrop, Escape, and swipe dismissal. Defaults to false. */
   preventClose?: boolean
+  /** Extra classes for this dialog, merged with `twMerge` after `uiStyles.dialog`. */
+  ui?: DialogUi
 }
 
 export type DialogPlacement = 'bottom' | 'center' | 'fullscreen'
+
 export type DialogPlacementConfig = DialogPlacement | Record<ScreenKey, DialogPlacement>
+export interface DialogUi {
+  /** The fixed layer that positions the panel (`layer` + `layerPlacementClasses`). */
+  layer?: string
+  /** The panel (`panel` + `panelPlacementClasses`). */
+  panel?: string
+}
 
 interface DialogHostState {
   rendered: Set<number>
@@ -94,6 +103,7 @@ export function createDialogController(
           lockScroll: options.lockScroll ?? defaultOptions.lockScroll ?? true,
           placement: options.placement ?? defaultOptions.placement ?? 'center',
           preventClose: options.preventClose ?? defaultOptions.preventClose ?? false,
+          ui: options.ui ?? {},
         },
         props: { ...props },
       })

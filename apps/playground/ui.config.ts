@@ -417,6 +417,8 @@ export default defineBrickflowUi({
       sheetClose:
         'inline-grid size-8 shrink-0 cursor-pointer place-items-center rounded-lg text-lg text-plain-400 hover:bg-plain-800',
       sheetHeader: 'flex items-center justify-between gap-2 pb-3',
+      sheetLayer: 'p-0',
+      sheetPanel: 'max-w-none rounded-t-2xl rounded-b-none',
       sheetSearch: 'mb-3 flex items-center gap-2 rounded-xl bg-plain-800 px-3 py-2.5',
       sheetTitle: 'min-w-0 flex-1 truncate font-semibold text-plain-100',
       size: {
