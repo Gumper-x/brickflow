@@ -134,6 +134,20 @@ export default defineBrickflowUi({
       },
       variantDefault: 'solid',
     },
+    popover: {
+      offset: 6,
+      sizeClasses: {
+        lg: UI_STYLE.size.lg,
+        md: UI_STYLE.size.md,
+        sm: UI_STYLE.size.sm,
+      },
+      sizeDefault: 'md',
+      variantClasses: {
+        dark: UI_STYLE.variant.dark,
+        light: UI_STYLE.variant.light,
+      },
+      variantDefault: 'dark',
+    },
     select: {
       arrowIconName: 'chevron-down',
       autofocusSearch: { dropdown: true, sheet: false },
@@ -412,6 +426,23 @@ export default defineBrickflowUi({
           icon: 'text-plain-500',
           label: 'text-plain-300',
         },
+      },
+    },
+    popover: {
+      animation: {
+        enterActive: 'transition duration-150 ease-out',
+        hidden: 'scale-95 opacity-0 data-[side=bottom]:-translate-y-1 data-[side=top]:translate-y-1',
+        leaveActive: 'transition duration-100 ease-in',
+      },
+      base: 'z-1100 max-h-(--popover-available-height) origin-top overflow-auto shadow-2xl data-[side=top]:origin-bottom',
+      size: {
+        lg: 'max-w-96 rounded-2xl p-4 text-base',
+        md: 'max-w-72 rounded-xl p-3 text-sm',
+        sm: 'max-w-56 rounded-lg p-2 text-xs',
+      },
+      variant: {
+        dark: 'border border-plain-700 bg-plain-900 text-plain-200',
+        light: 'bg-plain-100 text-plain-900',
       },
     },
     select: {
