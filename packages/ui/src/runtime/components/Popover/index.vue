@@ -43,6 +43,27 @@
   const attrs = useAttrs()
   const mounted = shallowRef(false)
   const floatingRef = shallowRef<HTMLElement | null>(null)
+  /**
+   * Position and sizes live in state, not in direct DOM writes:
+   * a re-render (for example, hovering an option) would otherwise reset them.
+   */
+  const position = shallowRef<{
+    availableHeight: number
+    referenceWidth: number
+    side: string
+    x: number
+    y: number
+  }>()
+  const floatingStyle = computed(() => {
+    const value = position.value
+    return {
+      '--popover-available-height': value && `${value.availableHeight}px`,
+      '--popover-reference-width': value && `${value.referenceWidth}px`,
+      left: `${value?.x ?? 0}px`,
+      position: 'fixed' as const,
+      top: `${value?.y ?? 0}px`,
+    }
+  })
 
   const classes = computed(() =>
     twMerge(UI_STYLE.base, sizeClasses[props.size], variantClasses[props.variant], attrs.class as string),
@@ -58,6 +79,7 @@
   function onAfterLeave(): void {
     if (!open.value) {
       floatingRef.value = null
+      position.value = undefined
     }
   }
 
@@ -104,6 +126,7 @@
   }
 
   async function updatePosition(reference: HTMLElement, floating: HTMLElement): Promise<void> {
+    let sizes = { availableHeight: 0, referenceWidth: 0 }
     const { middlewareData, placement, x, y } = await computePosition(reference, floating, {
       middleware: [
         offset(UI_CONFIG.offset),
@@ -111,8 +134,7 @@
         shift({ padding: SCREEN_PADDING }),
         sizeMiddleware({
           apply({ availableHeight, rects }) {
-            floating.style.setProperty('--popover-reference-width', `${rects.reference.width}px`)
-            floating.style.setProperty('--popover-available-height', `${Math.max(0, availableHeight)}px`)
+            sizes = { availableHeight: Math.max(0, availableHeight), referenceWidth: rects.reference.width }
           },
           padding: SCREEN_PADDING,
         }),
@@ -126,9 +148,7 @@
       close()
       return
     }
-    floating.style.left = `${x}px`
-    floating.style.top = `${y}px`
-    floating.dataset.side = placement.split('-')[0]
+    position.value = { ...sizes, side: placement.split('-')[0] ?? 'bottom', x, y }
   }
 
   watch(open, (value) => {
@@ -183,7 +203,8 @@
         v-bind="{ ...attrs, class: undefined }"
         :ref="setFloatingRef"
         :class="classes"
-        style="position: fixed; top: 0; left: 0"
+        :style="floatingStyle"
+        :data-side="position?.side"
         data-popover
       >
         <slot :close="close" />

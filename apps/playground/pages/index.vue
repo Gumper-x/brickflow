@@ -195,7 +195,6 @@
         :value="currency"
         :options="currencies"
         class="max-w-xs"
-        closeLabel="Close"
         emptyText="No data found"
         label="Currency"
         placeholder="Choose currency"

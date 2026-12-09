@@ -626,7 +626,7 @@
               >
                 <component
                   :is="entry.component"
-                  v-bind="entry.props"
+                  v-bind="typeof entry.props === 'function' ? entry.props() : entry.props"
                   :class="[
                     UI_STYLE.content,
                     resolvePlacement(entry.options.placement) === 'bottom' &&

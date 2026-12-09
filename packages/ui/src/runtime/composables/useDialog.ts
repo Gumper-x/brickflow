@@ -5,7 +5,12 @@ import type { ScreenKey } from './useScreen'
 export interface DialogController {
   close(id?: number): void
   closeAll(): void
-  open<C extends Component>(component: C, props: DialogProps<C>, options?: DialogOptions): DialogHandle
+  /** `props` can be a getter: the dialog then re-renders when the values it reads change. */
+  open<C extends Component>(
+    component: C,
+    props: (() => DialogProps<C>) | DialogProps<C>,
+    options?: DialogOptions,
+  ): DialogHandle
   readonly stack: DialogEntry[]
 }
 
@@ -13,7 +18,7 @@ export interface DialogEntry {
   component: Component
   id: number
   options: Required<DialogOptions> & { elasticHeight: boolean }
-  props: Record<string, unknown>
+  props: (() => Record<string, unknown>) | Record<string, unknown>
 }
 
 export interface DialogHandle {
@@ -105,7 +110,7 @@ export function createDialogController(
           preventClose: options.preventClose ?? defaultOptions.preventClose ?? false,
           ui: options.ui ?? {},
         },
-        props: { ...props },
+        props: typeof props === 'function' ? (props as () => Record<string, unknown>) : { ...props },
       })
       return { close: () => this.close(id), closed, id }
     },

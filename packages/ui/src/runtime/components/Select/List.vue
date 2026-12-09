@@ -1,35 +1,68 @@
+<script lang="ts">
+  import type { SelectItem, SelectSize } from './index.vue'
+
+  export interface SelectListProps {
+    activeId?: string
+    autofocus?: boolean
+    emptyText?: string
+    items: SelectItem[]
+    listboxId: string
+    loading?: boolean
+    onActive: (index: number) => void
+    onKeydown: (event: KeyboardEvent) => void
+    onSearch: (query: string) => void
+    onSelect: (item: SelectItem) => void
+    query: string
+    searchable?: boolean
+    searchPlaceholder?: string
+    size: SelectSize
+  }
+</script>
+
 <script setup lang="ts">
   import { twMerge } from 'tailwind-merge'
-  import { nextTick, ref, watch } from 'vue'
+  import { computed, nextTick, onMounted, shallowRef, watch } from 'vue'
 
-  import type { SelectContext, SelectItem } from './context'
+  import type { IconName } from '#brickflow-ui'
 
   import Icon from '../Icon/index.vue'
-  import Search from './Search.vue'
+  import Input from '../Input/index.vue'
 
-  const props = defineProps<{ ctx: SelectContext }>()
+  const props = defineProps<SelectListProps>()
 
-  const listboxRef = ref<HTMLElement | null>(null)
+  const UI_CONFIG = defineUiConfig<{
+    checkIconName: IconName
+    loadingIconName: IconName
+    searchIconName: IconName
+    sizeClasses: Record<SelectSize, { option: string }>
+  }>()
 
-  function onOptionClick(item: SelectItem): void {
-    if (!item.disabled) {
-      props.ctx.select(item)
-    }
-  }
+  const searchRef = shallowRef<InstanceType<typeof Input> | null>(null)
+  const listboxRef = shallowRef<HTMLElement | null>(null)
 
-  function optionClasses(item: SelectItem): string {
-    const { classes } = props.ctx
+  /** ARIA for the search field: it drives the listbox like the trigger does. */
+  const comboboxAttrs = computed<Record<string, string | undefined>>(() => ({
+    'aria-activedescendant': props.activeId,
+    'aria-autocomplete': 'list',
+    'aria-controls': props.listboxId,
+    'aria-expanded': 'true',
+    'aria-label': props.searchPlaceholder,
+    enterkeyhint: 'search',
+    role: 'combobox',
+  }))
 
+  function optionClass(item: SelectItem): string {
     return twMerge(
-      classes.option,
-      item.selected && classes.optionSelected,
-      item.active && classes.optionActive,
-      item.disabled && classes.optionDisabled,
+      UI_STYLE.option,
+      UI_CONFIG.sizeClasses[props.size].option,
+      item.selected && UI_STYLE.state.optionSelected,
+      item.id === props.activeId && UI_STYLE.state.optionActive,
+      item.disabled && UI_STYLE.state.optionDisabled,
     )
   }
 
   watch(
-    () => props.ctx.activeId,
+    () => props.activeId,
     async (id) => {
       await nextTick()
       if (id) {
@@ -38,86 +71,91 @@
     },
     { immediate: true },
   )
+
+  onMounted(() => {
+    if (props.autofocus) {
+      searchRef.value?.focus()
+    }
+  })
 </script>
 
 <template>
-  <Search
-    v-if="props.ctx.searchInList"
-    :ctx="props.ctx"
-    :wrapperClass="props.ctx.mode === 'sheet' ? props.ctx.classes.sheetSearch : props.ctx.classes.searchField"
-    showIcon
-  />
-
-  <slot name="header" />
-
-  <div
-    :id="props.ctx.listboxId"
-    ref="listboxRef"
-    :class="props.ctx.classes.options"
-    :aria-busy="props.ctx.loading ? 'true' : undefined"
-    role="listbox"
-    tabindex="-1"
-  >
-    <div
-      v-for="item in props.ctx.items"
-      :id="item.id"
-      :key="item.id"
-      :class="optionClasses(item)"
-      :aria-selected="item.selected ? 'true' : 'false'"
-      :aria-disabled="item.disabled ? 'true' : undefined"
-      :data-selected="item.selected ? '' : undefined"
-      :data-highlighted="item.active ? '' : undefined"
-      :data-disabled="item.disabled ? '' : undefined"
-      role="option"
-      @click="onOptionClick(item)"
-      @mousedown.prevent
-      @pointermove="!item.disabled && !item.active && props.ctx.setActive(item.index)"
-    >
-      <slot
-        name="option"
-        :option="item.option"
-        :selected="item.selected"
-        :active="item.active"
-        :disabled="item.disabled"
-      >
-        {{ item.label }}
-      </slot>
-      <Icon
-        v-if="props.ctx.showCheck && item.selected"
-        :name="props.ctx.icons.check"
-        :class="props.ctx.classes.optionCheck"
-        aria-hidden="true"
-      />
-    </div>
-  </div>
-
-  <div
-    v-if="props.ctx.loading && !props.ctx.items.length"
-    :class="props.ctx.classes.loading"
-    role="status"
-  >
-    <Icon
-      :name="props.ctx.icons.loading"
-      :class="props.ctx.classes.loadingIcon"
+  <div :class="UI_STYLE.list">
+    <Input
+      v-if="props.searchable"
+      ref="searchRef"
+      :class="UI_STYLE.search"
+      :value="props.query"
+      :icon="UI_CONFIG.searchIconName"
+      :placeholder="props.searchPlaceholder"
+      :size="props.size"
+      v-bind="comboboxAttrs"
+      type="search"
+      autocomplete="off"
+      @input="props.onSearch"
+      @keydown="props.onKeydown"
     />
-  </div>
-  <template v-else-if="!props.ctx.items.length">
-    <slot
-      name="empty"
-      :query="props.ctx.query"
+
+    <div
+      :id="props.listboxId"
+      ref="listboxRef"
+      :class="UI_STYLE.options"
+      :aria-busy="props.loading ? 'true' : undefined"
+      role="listbox"
+      tabindex="-1"
     >
       <div
-        v-if="props.ctx.emptyText"
-        :class="props.ctx.classes.empty"
+        v-for="(item, index) in props.items"
+        :id="item.id"
+        :key="item.id"
+        :class="optionClass(item)"
+        :aria-selected="item.selected ? 'true' : 'false'"
+        :aria-disabled="item.disabled ? 'true' : undefined"
+        role="option"
+        @click="!item.disabled && props.onSelect(item)"
+        @mousedown.prevent
+        @pointermove="!item.disabled && item.id !== props.activeId && props.onActive(index)"
+      >
+        <slot
+          name="option"
+          :option="item.option"
+          :selected="item.selected"
+          :active="item.id === props.activeId"
+          :disabled="item.disabled"
+        >
+          {{ item.label }}
+        </slot>
+        <Icon
+          v-if="item.selected"
+          :name="UI_CONFIG.checkIconName"
+          :class="UI_STYLE.optionCheck"
+          aria-hidden="true"
+        />
+      </div>
+    </div>
+
+    <div
+      v-if="props.loading && !props.items.length"
+      :class="UI_STYLE.loading"
+      role="status"
+    >
+      <Icon
+        :name="UI_CONFIG.loadingIconName"
+        :class="UI_STYLE.state.loading"
+      />
+    </div>
+    <slot
+      v-else-if="!props.items.length"
+      name="empty"
+      :query="props.query"
+    >
+      <div
+        v-if="props.emptyText"
+        :class="UI_STYLE.empty"
         role="status"
       >
-        {{ props.ctx.emptyText }}
+        {{ props.emptyText }}
       </div>
     </slot>
-  </template>
-
-  <slot
-    name="footer"
-    :close="props.ctx.close"
-  />
+  </div>
 </template>
