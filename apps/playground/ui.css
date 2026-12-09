@@ -100,6 +100,8 @@
   --color-win-800: #016630;
   --color-win-900: #0d542b;
   --color-win-950: #032e15;
+
+  --ease-slider: cubic-bezier(0.19, 1, 0.3, 1);
 }
 
 body {
