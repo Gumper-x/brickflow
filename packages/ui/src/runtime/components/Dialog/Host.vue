@@ -1,5 +1,4 @@
 <script setup lang="ts">
-  import { twMerge } from 'tailwind-merge'
   import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
   import {
@@ -461,9 +460,9 @@
   }
 
   watch(
-    () => props.dialog.stack.some((entry) => entry.options.lockScroll),
-    (locked) => {
-      if (locked) {
+    () => props.dialog.stack.length,
+    (length) => {
+      if (length) {
         if (!previousOverflow) {
           previousOverflow = document.body.style.overflow || 'auto'
         }
@@ -558,11 +557,8 @@
       <div
         :data-dialog-id="entry.id"
         :class="[
-          twMerge(
-            UI_STYLE.layer,
-            placementClasses[resolvePlacement(entry.options.placement)],
-            entry.options.ui.layer,
-          ),
+          UI_STYLE.layer,
+          placementClasses[resolvePlacement(entry.options.placement)],
           entry.id === draggedId && isDragging && 'select-none',
         ]"
         :data-placement="resolvePlacement(entry.options.placement)"
@@ -612,7 +608,6 @@
                 v-if="visible"
                 :placement="resolvePlacement(entry.options.placement)"
                 :elasticHeight="entry.options.elasticHeight"
-                :panelClass="entry.options.ui.panel"
                 :dragY="entry.id === draggedId ? dragY : 0"
                 :class="entry.id === draggedId && !isDragging ? UI_STYLE.animation.settlePanel : undefined"
                 @pointerdown="startDrag($event, entry.id)"

@@ -21,7 +21,12 @@
 </script>
 
 <template>
-  <div :class="UI_STYLE.dialog">
+  <!-- Focus goes to the panel, not the search field: no on-screen keyboard on open. -->
+  <div
+    :class="UI_STYLE.dialog"
+    tabindex="-1"
+    data-dialog-autofocus
+  >
     <p
       v-if="props.title"
       :class="UI_STYLE.dialogTitle"

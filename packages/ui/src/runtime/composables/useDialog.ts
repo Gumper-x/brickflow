@@ -29,25 +29,14 @@ export interface DialogHandle {
 }
 
 export interface DialogOptions {
-  /** Lock page scrolling while the dialog is open. Defaults to true. */
-  lockScroll?: boolean
   /** Dialog position, optionally overridden for each screen range. Defaults to center. */
   placement?: DialogPlacementConfig
   /** Prevent backdrop, Escape, and swipe dismissal. Defaults to false. */
   preventClose?: boolean
-  /** Extra classes for this dialog, merged with `twMerge` after `uiStyles.dialog`. */
-  ui?: DialogUi
 }
 
 export type DialogPlacement = 'bottom' | 'center' | 'fullscreen'
-
 export type DialogPlacementConfig = DialogPlacement | Record<ScreenKey, DialogPlacement>
-export interface DialogUi {
-  /** The fixed layer that positions the panel (`layer` + `layerPlacementClasses`). */
-  layer?: string
-  /** The panel (`panel` + `panelPlacementClasses`). */
-  panel?: string
-}
 
 interface DialogHostState {
   rendered: Set<number>
@@ -105,10 +94,8 @@ export function createDialogController(
         id,
         options: {
           elasticHeight: defaultOptions.elasticHeight ?? true,
-          lockScroll: options.lockScroll ?? defaultOptions.lockScroll ?? true,
           placement: options.placement ?? defaultOptions.placement ?? 'center',
           preventClose: options.preventClose ?? defaultOptions.preventClose ?? false,
-          ui: options.ui ?? {},
         },
         props: typeof props === 'function' ? (props as () => Record<string, unknown>) : { ...props },
       })

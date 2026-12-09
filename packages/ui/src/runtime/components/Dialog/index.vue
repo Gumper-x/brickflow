@@ -14,12 +14,9 @@
 </script>
 
 <script setup lang="ts">
-  import { twMerge } from 'tailwind-merge'
-
   defineProps<{
     dragY?: number
     elasticHeight: boolean
-    panelClass?: string
     placement: 'bottom' | 'center' | 'fullscreen'
   }>()
 
@@ -32,7 +29,7 @@
 
 <template>
   <div
-    :class="twMerge(UI_STYLE.panel, placementClasses[placement], panelClass)"
+    :class="[UI_STYLE.panel, placementClasses[placement]]"
     data-dialog-panel
     role="dialog"
     aria-modal="true"

@@ -313,7 +313,7 @@ export default defineBrickflowUi({
       elasticHeightStretch: 'after:block after:h-(--dialog-elastic-height) after:shrink-0',
       layer: 'fixed inset-0 grid',
       layerPlacementClasses: {
-        bottom: 'items-end p-4',
+        bottom: 'items-end p-4 mb:p-0',
         center: 'place-items-center p-6',
         fullscreen: 'items-stretch p-0',
       },
@@ -322,7 +322,7 @@ export default defineBrickflowUi({
       panel:
         'global-border-gradient-half global-border-gradient relative flex max-h-full w-full flex-col overflow-hidden bg-plain-950 shadow-2xl',
       panelPlacementClasses: {
-        bottom: 'mx-auto max-w-2xl origin-bottom rounded-2xl',
+        bottom: 'mx-auto max-w-2xl origin-bottom rounded-2xl mb:max-w-none mb:rounded-b-none',
         center: 'max-w-lg rounded-2xl',
         fullscreen: 'h-full rounded-none',
       },
@@ -419,7 +419,7 @@ export default defineBrickflowUi({
       arrow: 'shrink-0 text-plain-500 transition-transform duration-200',
       base: 'relative flex w-full min-w-0 flex-col gap-1.5 font-sans',
       description: 'pl-0.5 text-plain-500',
-      dialog: 'flex min-h-48 flex-col gap-3 px-4 pt-2 pb-4',
+      dialog: 'flex min-h-48 flex-col gap-3 px-4 pt-2 pb-4 outline-none',
       dialogTitle: 'truncate font-semibold text-plain-100',
       empty: 'px-3 py-2 text-center text-sm text-plain-500',
       label: 'w-fit pl-0.5 font-medium text-plain-300',
