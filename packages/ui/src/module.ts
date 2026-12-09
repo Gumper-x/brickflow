@@ -735,6 +735,8 @@ export default defineNuxtModule<ModuleOptions>({
         '**/Select/Sheet.vue',
         '**/Select/context.ts',
         '**/Select/demo-data.ts',
+        '**/Slider/Dots.vue',
+        '**/Slider/Slide.vue',
       ],
       path: resolver.resolve('./runtime/components'),
       pathPrefix: false,

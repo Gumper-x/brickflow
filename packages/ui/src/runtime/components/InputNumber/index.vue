@@ -202,7 +202,14 @@
   }
 
   function prepareValue(value: typeof props.value): string {
-    return value === null ? '' : String(value)
+    if (value === null) {
+      return ''
+    }
+    const text = String(value)
+    if (!/e/i.test(text)) {
+      return text
+    }
+    return value.toLocaleString('en-US', { maximumFractionDigits: 100, useGrouping: false })
   }
 </script>
 
