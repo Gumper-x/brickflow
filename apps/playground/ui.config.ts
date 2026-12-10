@@ -401,10 +401,11 @@ export default defineBrickflowUi({
     popover: {
       animation: {
         enterActive: 'transition duration-150 ease-out',
-        hidden: 'scale-95 opacity-0 data-[side=bottom]:-translate-y-1 data-[side=top]:translate-y-1',
+        hidden:
+          'scale-95 opacity-0 data-[side=bottom]:-translate-y-1 data-[side=left]:translate-x-1 data-[side=right]:-translate-x-1 data-[side=top]:translate-y-1',
         leaveActive: 'transition duration-100 ease-in',
       },
-      base: 'z-1100 max-h-(--popover-available-height) origin-top overflow-auto shadow-2xl data-[side=top]:origin-bottom',
+      base: 'z-1100 max-h-(--popover-available-height) origin-top overflow-auto shadow-2xl data-[side=left]:origin-right data-[side=right]:origin-left data-[side=top]:origin-bottom',
       size: {
         lg: 'max-w-96 rounded-2xl p-4 text-base',
         md: 'max-w-72 rounded-xl p-3 text-sm',
