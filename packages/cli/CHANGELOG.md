@@ -1,5 +1,11 @@
 # @brickflow/cli
 
+## 0.0.74
+
+### Patch Changes
+
+- Popover
+
 ## 0.0.73
 
 ### Patch Changes
