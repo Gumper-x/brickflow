@@ -1,5 +1,11 @@
 # @brickflow/lint
 
+## 0.0.73
+
+### Patch Changes
+
+- Add Select and Slider
+
 ## 0.0.72
 
 ### Patch Changes
