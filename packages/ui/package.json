@@ -33,21 +33,21 @@
   },
   "dependencies": {
     "@floating-ui/dom": "1.8.0",
-    "@tailwindcss/vite": "4.3.3",
+    "@tailwindcss/vite": "4.3.5",
     "fantasticon": "4.1.0",
     "jiti": "2.7.0",
     "maska": "3.2.2",
-    "tailwind-merge": "3.7.0",
-    "tailwindcss": "4.3.3"
+    "tailwind-merge": "3.7.3",
+    "tailwindcss": "4.3.5"
   },
   "devDependencies": {
     "@brickflow/lint": "workspace:*",
     "@brickflow/prettier": "workspace:*",
-    "@nuxt/kit": "4.6.3",
-    "@nuxt/module-builder": "1.0.3",
-    "nuxt": "4.6.3",
-    "vue": "3.5.44",
-    "vue-tsc": "3.3.14"
+    "@nuxt/kit": "4.7.1",
+    "@nuxt/module-builder": "1.0.4",
+    "nuxt": "4.7.1",
+    "vue": "3.5.47",
+    "vue-tsc": "3.4.1"
   },
   "author": "",
   "license": "ISC"

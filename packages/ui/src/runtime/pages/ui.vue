@@ -192,7 +192,8 @@
     let index = 0
 
     while (index < source.length) {
-      const commentStart = source.indexOf('<!--', index)
+      // Vite strips HTML comments from the raw Vue file before scanning dependencies.
+      const commentStart = source.indexOf('\x3C!--', index)
       const interpolationStart = source.indexOf('{{', index)
       const tagStart = source.indexOf('<', index)
       const starts = [commentStart, interpolationStart, tagStart].filter((start) => start !== -1)

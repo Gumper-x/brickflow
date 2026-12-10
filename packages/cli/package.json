@@ -22,18 +22,18 @@
     "format:check": "pnpm exec prettier . --ignore-path ../../.prettierignore --check"
   },
   "dependencies": {
-    "@babel/parser": "8.0.10",
-    "@babel/traverse": "8.0.10",
-    "@babel/types": "8.0.10",
-    "@google/genai": "2.32.0",
-    "@napi-rs/canvas": "1.1.0",
-    "@vue/compiler-sfc": "3.5.44",
+    "@babel/parser": "8.1.6",
+    "@babel/traverse": "8.1.6",
+    "@babel/types": "8.1.6",
+    "@google/genai": "3.9.0",
+    "@napi-rs/canvas": "1.2.1",
+    "@vue/compiler-sfc": "3.5.47",
     "fantasticon": "4.1.0",
-    "glob": "14.0.3",
+    "glob": "15.0.3",
     "looks-same": "10.0.1",
-    "sharp": "0.35.5",
+    "sharp": "0.35.6",
     "svgo": "4.1.0",
-    "svgpath": "2.6.0",
+    "svgpath": "2.7.2",
     "transformation-matrix": "3.1.0"
   },
   "publishConfig": {
