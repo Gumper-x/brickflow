@@ -19,14 +19,38 @@
 
   const props = withDefaults(
     defineProps<{
-      placement?: 'bottom-end' | 'bottom-start' | 'top-end' | 'top-start'
+      /** Hover mode: delay in ms before closing after the pointer or focus leaves the trigger and the panel. */
+      closeDelay?: number
+      /** Hover mode: delay in ms before opening, so a pointer passing over the trigger does not flash the panel. */
+      openDelay?: number
+      placement?:
+        | 'bottom'
+        | 'bottom-end'
+        | 'bottom-start'
+        | 'left'
+        | 'left-end'
+        | 'left-start'
+        | 'right'
+        | 'right-end'
+        | 'right-start'
+        | 'top'
+        | 'top-end'
+        | 'top-start'
       reference: HTMLElement | null
       size?: PopoverSize
+      /**
+       * `manual`: the parent controls `open`.
+       * `hover`: opens on mouse hover and keyboard focus of `reference`, toggles on tap for touch.
+       */
+      trigger?: 'hover' | 'manual'
       variant?: PopoverVariant
     }>(),
     {
+      closeDelay: 200,
+      openDelay: 0,
       placement: 'bottom-start',
       size: UI_CONFIG.sizeDefault,
+      trigger: 'manual',
       variant: UI_CONFIG.variantDefault,
     },
   )
@@ -69,11 +93,35 @@
     twMerge(UI_STYLE.base, sizeClasses[props.size], variantClasses[props.variant], attrs.class as string),
   )
 
+  /** Set while `close` returns focus to the trigger, so hover mode does not reopen on that focus. */
+  let restoringFocus = false
+
   function close(focusReference = false): void {
+    clearHoverTimer()
     open.value = false
     if (focusReference) {
+      restoringFocus = true
       props.reference?.focus({ preventScroll: true })
+      restoringFocus = false
     }
+  }
+
+  /**
+   * Hover mode. One timer for both directions: entering the trigger or the panel cancels
+   * a pending close, so the pointer can cross the gap to the panel and scroll it.
+   */
+  let hoverTimer: ReturnType<typeof setTimeout> | undefined
+  let lastPointerType = ''
+
+  function clearHoverTimer(): void {
+    if (hoverTimer !== undefined) {
+      clearTimeout(hoverTimer)
+      hoverTimer = undefined
+    }
+  }
+
+  function isInside(node: EventTarget | null): boolean {
+    return node instanceof Node && Boolean(props.reference?.contains(node) || floatingRef.value?.contains(node))
   }
 
   function onAfterLeave(): void {
@@ -100,6 +148,44 @@
     }
   }
 
+  function onHoverEnter(event: PointerEvent): void {
+    if (props.trigger === 'hover' && event.pointerType === 'mouse') {
+      scheduleOpen(true)
+    }
+  }
+
+  function onHoverFocusOut(event: FocusEvent): void {
+    if (props.trigger === 'hover' && !isInside(event.relatedTarget)) {
+      scheduleOpen(false)
+    }
+  }
+
+  function onHoverLeave(event: PointerEvent): void {
+    if (props.trigger === 'hover' && event.pointerType === 'mouse') {
+      scheduleOpen(false)
+    }
+  }
+
+  function onReferenceClick(): void {
+    // Touch and pen have no hover: a tap toggles. A tap outside closes via `onDocumentPointerDown`.
+    if (lastPointerType && lastPointerType !== 'mouse') {
+      clearHoverTimer()
+      open.value = !open.value
+    }
+    lastPointerType = ''
+  }
+
+  function onReferenceFocusIn(event: FocusEvent): void {
+    // Only keyboard focus: a tap or a click also focuses the trigger and is handled separately.
+    if (!restoringFocus && event.target instanceof Element && event.target.matches(':focus-visible')) {
+      scheduleOpen(true)
+    }
+  }
+
+  function onReferencePointerDown(event: PointerEvent): void {
+    lastPointerType = event.pointerType
+  }
+
   function onWindowKeydown(event: KeyboardEvent): void {
     if (event.key !== 'Escape') {
       return
@@ -113,6 +199,22 @@
   function removeListeners(): void {
     document.removeEventListener('pointerdown', onDocumentPointerDown, true)
     window.removeEventListener('keydown', onWindowKeydown, true)
+  }
+
+  function scheduleOpen(value: boolean): void {
+    clearHoverTimer()
+    if (open.value === value) {
+      return
+    }
+    const delay = value ? props.openDelay : props.closeDelay
+    if (delay <= 0) {
+      open.value = value
+      return
+    }
+    hoverTimer = setTimeout(() => {
+      hoverTimer = undefined
+      open.value = value
+    }, delay)
   }
 
   /**
@@ -152,6 +254,8 @@
   }
 
   watch(open, (value) => {
+    // Opened or closed from outside (Escape, click outside, the parent): drop a pending hover change.
+    clearHoverTimer()
     if (!mounted.value) {
       return
     }
@@ -173,6 +277,31 @@
     { flush: 'post' },
   )
 
+  watch(
+    [() => props.reference, () => props.trigger],
+    ([reference, trigger], _previous, onCleanup) => {
+      if (!reference || trigger !== 'hover') {
+        return
+      }
+      reference.addEventListener('pointerenter', onHoverEnter)
+      reference.addEventListener('pointerleave', onHoverLeave)
+      reference.addEventListener('pointerdown', onReferencePointerDown)
+      reference.addEventListener('click', onReferenceClick)
+      reference.addEventListener('focusin', onReferenceFocusIn)
+      reference.addEventListener('focusout', onHoverFocusOut)
+      onCleanup(() => {
+        clearHoverTimer()
+        reference.removeEventListener('pointerenter', onHoverEnter)
+        reference.removeEventListener('pointerleave', onHoverLeave)
+        reference.removeEventListener('pointerdown', onReferencePointerDown)
+        reference.removeEventListener('click', onReferenceClick)
+        reference.removeEventListener('focusin', onReferenceFocusIn)
+        reference.removeEventListener('focusout', onHoverFocusOut)
+      })
+    },
+    { immediate: true },
+  )
+
   onMounted(() => {
     mounted.value = true
     if (open.value) {
@@ -181,7 +310,10 @@
     }
   })
 
-  onBeforeUnmount(removeListeners)
+  onBeforeUnmount(() => {
+    clearHoverTimer()
+    removeListeners()
+  })
 
   defineExpose({ close, el: floatingRef })
 </script>
@@ -206,6 +338,9 @@
         :style="floatingStyle"
         :data-side="position?.side"
         data-popover
+        @focusout="onHoverFocusOut"
+        @pointerenter="onHoverEnter"
+        @pointerleave="onHoverLeave"
       >
         <slot :close="close" />
       </div>

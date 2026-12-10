@@ -12,7 +12,7 @@
   import Button from '../Button/index.vue'
   import Popover from './index.vue'
 
-  const placements = ['bottom-start', 'bottom-end', 'top-start', 'top-end'] as const
+  const placements = ['bottom-start', 'bottom-end', 'top-start', 'top-end', 'right-start', 'left-start'] as const
   const triggers = ref<Record<string, HTMLElement | null>>({})
   const openPlacement = ref<null | string>(null)
 
