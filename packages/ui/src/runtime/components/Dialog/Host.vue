@@ -196,7 +196,7 @@
   function focusPanel(): void {
     const panel = topPanel()
     if (panel) {
-      const first = focusableElements(panel)[0]
+      const first = panel.querySelector<HTMLElement>('[data-dialog-autofocus]') ?? focusableElements(panel)[0]
       if (first) {
         first.focus()
         return
@@ -621,7 +621,7 @@
               >
                 <component
                   :is="entry.component"
-                  v-bind="entry.props"
+                  v-bind="typeof entry.props === 'function' ? entry.props() : entry.props"
                   :class="[
                     UI_STYLE.content,
                     resolvePlacement(entry.options.placement) === 'bottom' &&

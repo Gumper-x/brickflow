@@ -11,6 +11,13 @@
   const testLoading = ref(false)
   const inputNumberValue = ref(0)
   const inputNumberValueInput = ref(0)
+  const currencies = [
+    { title: 'US Dollar', value: 'USD' },
+    { title: 'Euro', value: 'EUR' },
+    { title: 'Ukrainian Hryvnia', value: 'UAH' },
+    { disabled: true, title: 'Bitcoin (unavailable)', value: 'BTC' },
+  ]
+  const currency = ref<null | number | string>('UAH')
   const backendIconName = ref('rocket')
   const resolvedIcon = computed(() =>
     parseIcon(backendIconName.value, { allowed: ['rocket', 'cart'], fallback: 'fast' }),
@@ -172,6 +179,30 @@
           ms: under 480px
         </p>
       </div>
+    </section>
+
+    <section class="space-y-4">
+      <p class="text-sm font-medium text-plain-500">
+        Select: {{ currency }} ·
+        <NuxtLink
+          class="text-main-400 underline"
+          to="/ui?component=select"
+        >
+          all Select demos
+        </NuxtLink>
+      </p>
+      <BrickSelect
+        :value="currency"
+        :options="currencies"
+        class="max-w-xs"
+        emptyText="No data found"
+        label="Currency"
+        placeholder="Choose currency"
+        searchPlaceholder="Search"
+        title="Currency"
+        searchable
+        @change="currency = $event"
+      />
     </section>
 
     <section class="space-y-4">

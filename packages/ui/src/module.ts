@@ -729,6 +729,8 @@ export default defineNuxtModule<ModuleOptions>({
         '**/*.demo.vue',
         '**/Dialog/Host.vue',
         '**/Dialog/DemoContent.vue',
+        '**/Select/Dialog.vue',
+        '**/Select/List.vue',
         '**/Slider/Dots.vue',
         '**/Slider/Slide.vue',
       ],

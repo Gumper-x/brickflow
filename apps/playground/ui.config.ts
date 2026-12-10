@@ -134,6 +134,53 @@ export default defineBrickflowUi({
       },
       variantDefault: 'solid',
     },
+    popover: {
+      offset: 6,
+      sizeClasses: {
+        lg: UI_STYLE.size.lg,
+        md: UI_STYLE.size.md,
+        sm: UI_STYLE.size.sm,
+      },
+      sizeDefault: 'md',
+      variantClasses: {
+        dark: UI_STYLE.variant.dark,
+        light: UI_STYLE.variant.light,
+      },
+      variantDefault: 'dark',
+    },
+    select: {
+      arrowIconName: 'chevron-down',
+      checkIconName: 'check',
+      loadingIconName: 'loading',
+      placement: { dk: 'popover', lp: 'popover', mb: 'dialog', ms: 'dialog', tb: 'popover' },
+      searchIconName: 'zoom-in',
+      sizeClasses: {
+        lg: {
+          description: UI_STYLE.size.lg.description,
+          label: UI_STYLE.size.lg.label,
+          option: UI_STYLE.size.lg.option,
+          trigger: UI_STYLE.size.lg.trigger,
+        },
+        md: {
+          description: UI_STYLE.size.md.description,
+          label: UI_STYLE.size.md.label,
+          option: UI_STYLE.size.md.option,
+          trigger: UI_STYLE.size.md.trigger,
+        },
+        sm: {
+          description: UI_STYLE.size.sm.description,
+          label: UI_STYLE.size.sm.label,
+          option: UI_STYLE.size.sm.option,
+          trigger: UI_STYLE.size.sm.trigger,
+        },
+      },
+      sizeDefault: 'md',
+      variantClasses: {
+        ghost: UI_STYLE.variant.ghost,
+        solid: UI_STYLE.variant.solid,
+      },
+      variantDefault: 'solid',
+    },
     slider: {
       serverMaxWidth: 1920,
       variantClasses: {
@@ -266,7 +313,7 @@ export default defineBrickflowUi({
       elasticHeightStretch: 'after:block after:h-(--dialog-elastic-height) after:shrink-0',
       layer: 'fixed inset-0 grid',
       layerPlacementClasses: {
-        bottom: 'items-end p-4',
+        bottom: 'items-end p-4 mb:p-0',
         center: 'place-items-center p-6',
         fullscreen: 'items-stretch p-0',
       },
@@ -275,7 +322,7 @@ export default defineBrickflowUi({
       panel:
         'global-border-gradient-half global-border-gradient relative flex max-h-full w-full flex-col overflow-hidden bg-plain-950 shadow-2xl',
       panelPlacementClasses: {
-        bottom: 'mx-auto max-w-2xl origin-bottom rounded-2xl',
+        bottom: 'mx-auto max-w-2xl origin-bottom rounded-2xl mb:max-w-none mb:rounded-b-none',
         center: 'max-w-lg rounded-2xl',
         fullscreen: 'h-full rounded-none',
       },
@@ -349,6 +396,83 @@ export default defineBrickflowUi({
           icon: 'text-plain-500',
           label: 'text-plain-300',
         },
+      },
+    },
+    popover: {
+      animation: {
+        enterActive: 'transition duration-150 ease-out',
+        hidden: 'scale-95 opacity-0 data-[side=bottom]:-translate-y-1 data-[side=top]:translate-y-1',
+        leaveActive: 'transition duration-100 ease-in',
+      },
+      base: 'z-1100 max-h-(--popover-available-height) origin-top overflow-auto shadow-2xl data-[side=top]:origin-bottom',
+      size: {
+        lg: 'max-w-96 rounded-2xl p-4 text-base',
+        md: 'max-w-72 rounded-xl p-3 text-sm',
+        sm: 'max-w-56 rounded-lg p-2 text-xs',
+      },
+      variant: {
+        dark: 'border border-plain-700 bg-plain-900 text-plain-200',
+        light: 'bg-plain-100 text-plain-900',
+      },
+    },
+    select: {
+      arrow: 'shrink-0 text-plain-500 transition-transform duration-200',
+      base: 'relative flex w-full min-w-0 flex-col gap-1.5 font-sans',
+      description: 'pl-0.5 text-plain-500',
+      dialog: 'flex min-h-48 flex-col gap-3 px-4 pt-2 pb-4 outline-none',
+      dialogTitle: 'truncate font-semibold text-plain-100',
+      empty: 'px-3 py-2 text-center text-sm text-plain-500',
+      label: 'w-fit pl-0.5 font-medium text-plain-300',
+      leading: 'inline-flex shrink-0 items-center text-plain-500',
+      list: 'flex min-h-0 flex-1 flex-col gap-1.5',
+      loading: 'grid place-items-center py-3 text-plain-400',
+      option:
+        'relative flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 pr-8 text-plain-200 transition-colors duration-100 select-none',
+      optionCheck: 'absolute right-2.5 text-base text-main-400',
+      options: 'flex max-h-72 min-h-0 flex-col gap-0.5 overflow-y-auto overscroll-contain outline-none',
+      placeholder: 'min-w-0 flex-1 truncate text-left text-plain-500',
+      popover: 'flex w-(--popover-reference-width) max-w-none min-w-40 flex-col overflow-hidden p-1.5',
+      required: 'ml-0.5 text-danger-500',
+      search: 'shrink-0',
+      size: {
+        lg: {
+          description: 'text-sm',
+          label: 'text-base',
+          option: 'p-3 text-lg',
+          trigger: 'min-h-12 rounded-2xl px-4 text-lg',
+        },
+        md: {
+          description: 'text-xs',
+          label: 'text-sm',
+          option: 'text-base',
+          trigger: 'min-h-10 rounded-xl px-3 text-base',
+        },
+        sm: {
+          description: 'text-xs',
+          label: 'text-xs',
+          option: 'px-2 py-1.5 text-sm',
+          trigger: 'min-h-9 rounded-xl px-2.5 text-sm',
+        },
+      },
+      state: {
+        disabled: 'pointer-events-none cursor-not-allowed opacity-50',
+        error: 'bg-danger-950/30 ring-1 ring-danger-800',
+        errorDescription: 'text-danger-500',
+        loading: 'animate-spin',
+        open: 'ring-1 ring-main-500/60',
+        openArrow: 'rotate-180',
+        optionActive: 'bg-plain-800',
+        optionDisabled: 'cursor-not-allowed opacity-40',
+        optionSelected: 'font-medium text-main-300',
+        readonly: 'cursor-default opacity-75',
+      },
+      trailing: 'inline-flex shrink-0 items-center text-plain-500',
+      trigger:
+        'relative flex w-full min-w-0 cursor-pointer items-center gap-2 text-left transition-colors duration-150 outline-none ring-inset focus-visible:ring-2 focus-visible:ring-main-500',
+      value: 'flex min-w-0 flex-1 items-center gap-2 truncate text-plain-200',
+      variant: {
+        ghost: 'bg-transparent px-1 hover:bg-plain-900',
+        solid: 'global-border-gradient global-border-gradient-half bg-plain-900 hover:bg-plain-800/80',
       },
     },
     slider: {

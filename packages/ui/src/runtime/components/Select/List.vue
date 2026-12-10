@@ -1,0 +1,161 @@
+<script lang="ts">
+  import type { SelectItem, SelectSize } from './index.vue'
+
+  export interface SelectListProps {
+    activeId?: string
+    autofocus?: boolean
+    emptyText?: string
+    items: SelectItem[]
+    listboxId: string
+    loading?: boolean
+    onActive: (index: number) => void
+    onKeydown: (event: KeyboardEvent) => void
+    onSearch: (query: string) => void
+    onSelect: (item: SelectItem) => void
+    query: string
+    searchable?: boolean
+    searchPlaceholder?: string
+    size: SelectSize
+  }
+</script>
+
+<script setup lang="ts">
+  import { twMerge } from 'tailwind-merge'
+  import { computed, nextTick, onMounted, shallowRef, watch } from 'vue'
+
+  import type { IconName } from '#brickflow-ui'
+
+  import Icon from '../Icon/index.vue'
+  import Input from '../Input/index.vue'
+
+  const props = defineProps<SelectListProps>()
+
+  const UI_CONFIG = defineUiConfig<{
+    checkIconName: IconName
+    loadingIconName: IconName
+    searchIconName: IconName
+    sizeClasses: Record<SelectSize, { option: string }>
+  }>()
+
+  const searchRef = shallowRef<InstanceType<typeof Input> | null>(null)
+  const listboxRef = shallowRef<HTMLElement | null>(null)
+
+  /** ARIA for the search field: it drives the listbox like the trigger does. */
+  const comboboxAttrs = computed<Record<string, string | undefined>>(() => ({
+    'aria-activedescendant': props.activeId,
+    'aria-autocomplete': 'list',
+    'aria-controls': props.listboxId,
+    'aria-expanded': 'true',
+    'aria-label': props.searchPlaceholder,
+    enterkeyhint: 'search',
+    role: 'combobox',
+  }))
+
+  function optionClass(item: SelectItem): string {
+    return twMerge(
+      UI_STYLE.option,
+      UI_CONFIG.sizeClasses[props.size].option,
+      item.selected && UI_STYLE.state.optionSelected,
+      item.id === props.activeId && UI_STYLE.state.optionActive,
+      item.disabled && UI_STYLE.state.optionDisabled,
+    )
+  }
+
+  watch(
+    () => props.activeId,
+    async (id) => {
+      await nextTick()
+      if (id) {
+        listboxRef.value?.querySelector(`[id="${id}"]`)?.scrollIntoView({ block: 'nearest' })
+      }
+    },
+    { immediate: true },
+  )
+
+  onMounted(() => {
+    if (props.autofocus) {
+      searchRef.value?.focus()
+    }
+  })
+</script>
+
+<template>
+  <div :class="UI_STYLE.list">
+    <Input
+      v-if="props.searchable"
+      ref="searchRef"
+      :class="UI_STYLE.search"
+      :value="props.query"
+      :icon="UI_CONFIG.searchIconName"
+      :placeholder="props.searchPlaceholder"
+      :size="props.size"
+      v-bind="comboboxAttrs"
+      type="search"
+      autocomplete="off"
+      @input="props.onSearch"
+      @keydown="props.onKeydown"
+    />
+
+    <div
+      :id="props.listboxId"
+      ref="listboxRef"
+      :class="UI_STYLE.options"
+      :aria-busy="props.loading ? 'true' : undefined"
+      role="listbox"
+      tabindex="-1"
+    >
+      <div
+        v-for="(item, index) in props.items"
+        :id="item.id"
+        :key="item.id"
+        :class="optionClass(item)"
+        :aria-selected="item.selected ? 'true' : 'false'"
+        :aria-disabled="item.disabled ? 'true' : undefined"
+        role="option"
+        @click="!item.disabled && props.onSelect(item)"
+        @mousedown.prevent
+        @pointermove="!item.disabled && item.id !== props.activeId && props.onActive(index)"
+      >
+        <slot
+          name="option"
+          :option="item.option"
+          :selected="item.selected"
+          :active="item.id === props.activeId"
+          :disabled="item.disabled"
+        >
+          {{ item.label }}
+        </slot>
+        <Icon
+          v-if="item.selected"
+          :name="UI_CONFIG.checkIconName"
+          :class="UI_STYLE.optionCheck"
+          aria-hidden="true"
+        />
+      </div>
+    </div>
+
+    <div
+      v-if="props.loading && !props.items.length"
+      :class="UI_STYLE.loading"
+      role="status"
+    >
+      <Icon
+        :name="UI_CONFIG.loadingIconName"
+        :class="UI_STYLE.state.loading"
+      />
+    </div>
+    <slot
+      v-else-if="!props.items.length"
+      name="empty"
+      :query="props.query"
+    >
+      <div
+        v-if="props.emptyText"
+        :class="UI_STYLE.empty"
+        role="status"
+      >
+        {{ props.emptyText }}
+      </div>
+    </slot>
+  </div>
+</template>
