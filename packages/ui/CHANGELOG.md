@@ -1,5 +1,11 @@
 # @brickflow/ui
 
+## 0.0.75
+
+### Patch Changes
+
+- fix build error
+
 ## 0.0.74
 
 ### Patch Changes
