@@ -1,5 +1,11 @@
 # @brickflow/http
 
+## 0.0.76
+
+### Patch Changes
+
+- Fix action input number
+
 ## 0.0.75
 
 ### Patch Changes
