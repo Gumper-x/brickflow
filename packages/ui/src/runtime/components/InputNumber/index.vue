@@ -241,7 +241,7 @@
     @focus="handleFocus"
     @iconClick="props.onIconClick?.()"
     @keydown="handleKeydown"
-    @trailingIconClick="props.onTrailingIconClick?.()"
+    @trailingIconClick="props.onTrailingIconClick"
   >
     <template
       v-if="$slots.label"
