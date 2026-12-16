@@ -142,7 +142,7 @@ function buildContextSystemInstruction(productContext) {
     '- Write 4 to 8 short sentences.',
     '- Be concrete, not generic.',
     '- Do not repeat raw code.',
-    '- Mention adult-content context only if it is actually visible in the code or strings.',
+    '- Use domain details only when supported by the product context, code, or strings.',
   ].join('\n')
 }
 

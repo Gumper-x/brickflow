@@ -27,6 +27,10 @@ export async function translateBatch(strings, options, { generateText, productCo
   return Object.fromEntries(targetLocales.map((locale) => [locale, {}]))
 }
 
+function bracePlaceholders(text) {
+  return JSON.stringify((text.match(/\{(?:[A-Z_][\w-]*|\d+)\}/gi) ?? []).sort())
+}
+
 function buildContents(strings, sourceLocale, targetLocales, componentContext) {
   const payload = strings.map((item) => ({
     component: item.component || extractComponent(item.filePath),
@@ -55,7 +59,7 @@ function buildContents(strings, sourceLocale, targetLocales, componentContext) {
 
 function buildSystemInstruction(productContext) {
   return [
-    'You are a professional localization engine for a paid adult content platform.',
+    'You are a professional localization engine for user interfaces.',
     '',
     'PRODUCT CONTEXT:',
     productContext,
@@ -70,7 +74,6 @@ function buildSystemInstruction(productContext) {
     '- Preserve placeholders like {count}, {price}, %s, :name, \\n and HTML tags.',
     '- Do not translate product or brand names unless source text clearly localizes them.',
     '- Keep short labels concise only when the source itself is short. Do not compress longer messages.',
-    '- Example rule: "Username can contain from %s to %s characters only with dildo" must keep the final phrase in translation and must not be shortened.',
   ].join('\n')
 }
 
@@ -111,7 +114,6 @@ function extractJson(text) {
 }
 
 function normalizeTranslations(parsed, strings, targetLocales) {
-  const keys = strings.map((item) => item.key)
   const result = {}
 
   for (const locale of targetLocales) {
@@ -123,11 +125,15 @@ function normalizeTranslations(parsed, strings, targetLocales) {
 
     result[locale] = {}
 
-    for (const key of keys) {
+    for (const { key, text } of strings) {
       const value = localeValues[key]
 
       if (typeof value !== 'string') {
         throw new Error(`Missing translation for ${locale}.${key}`)
+      }
+
+      if (bracePlaceholders(text) !== bracePlaceholders(value)) {
+        throw new Error(`Brace placeholders changed for ${locale}.${key}`)
       }
 
       result[locale][key] = value.trim()
