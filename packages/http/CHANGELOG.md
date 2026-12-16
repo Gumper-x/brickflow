@@ -1,5 +1,11 @@
 # @brickflow/http
 
+## 0.0.79
+
+### Patch Changes
+
+- Update promt translate
+
 ## 0.0.78
 
 ### Patch Changes
