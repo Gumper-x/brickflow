@@ -23,7 +23,7 @@ test('translate extracts strings, generates context, then writes and reuses tran
     put('apps/demo/pages/index.vue', source)
     put(
       'cli.config.ts',
-      "export default { translate: { apiKey: 'fixture', apps: ['apps/*'], locales: ['en', 'ru'], productContext: 'Fixture', provider: 'openrouter' } }",
+      "export default { translate: { apiKey: 'fixture', apps: ['apps/*'], locales: ['en', 'ru'], productContext: 'Embroidery kits storefront', provider: 'openrouter' } }",
     )
     put(
       'mock.mjs',
@@ -35,10 +35,14 @@ globalThis.fetch = async (_url, request) => {
   let text
   if (messages[0].content.includes('generating translation context')) {
     appendFileSync('requests.log', 'context\\n')
+    assert.match(messages[0].content, /Embroidery kits storefront/)
+    assert.doesNotMatch(messages[0].content, /adult.content/i)
     assert.match(messages[1].content, /Hello/)
     text = 'A greeting shown on the page.'
   } else {
     appendFileSync('requests.log', 'translate\\n')
+    assert.match(messages[0].content, /Embroidery kits storefront/)
+    assert.doesNotMatch(messages[0].content, /adult.content/i)
     assert.match(messages[1].content, /A greeting shown on the page/)
     text = JSON.stringify({ ru: { [key]: 'Привет' } })
   }
