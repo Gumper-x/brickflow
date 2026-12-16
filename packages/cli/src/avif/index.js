@@ -2,24 +2,20 @@ import fs from 'fs'
 import { globSync } from 'glob'
 import path from 'path'
 
-const args = process.argv.slice(3)
+import { loadCliConfig } from '../shared/config.js'
+
 const extensions = '.{png,jpg,jpeg,webp}'
 
-if (args.includes('--help') || args.includes('-h')) {
-  printHelp()
-  process.exit(0)
-}
-
-if (!args[0]) {
-  printHelp()
-  process.exit(1)
+const { config, root } = await loadCliConfig()
+if (!config.avif?.pattern) {
+  throw new Error('Set avif.pattern in cli.config.ts')
 }
 
 console.log('\x1b[32m', '\rIMG Optimize')
 
-const patternPrefix = resolvePatternPrefix(args[0])
+const patternPrefix = resolvePatternPrefix(config.avif.pattern)
 const searchPattern = `${patternPrefix}${extensions}`
-const imgList = globSync(searchPattern)
+const imgList = globSync(searchPattern, { absolute: true, cwd: root })
 
 if (imgList.length === 0) {
   console.log(`\nNothing found for pattern: ${searchPattern}`)
@@ -45,19 +41,6 @@ for (let i = 0; i < imgList.length; i++) {
 
 console.log('\x1b[0m', '')
 
-function printHelp() {
-  console.log(`brick avif <pattern>
-
-Usage:
-  brick avif ../brick/public/**/*
-  brick avif ./src/assets/**/*
-  brick avif ./src/assets
-
-Notes:
-  The command always searches only for ${extensions}
-  Pass a directory or a glob prefix without the extension part`)
-}
-
 function resolvePatternPrefix(input) {
   if (/[?*[\]{}]/.test(input)) {
     return stripTrailingExtensionGroup(input)
@@ -67,7 +50,8 @@ function resolvePatternPrefix(input) {
     return `${input}**/*`
   }
 
-  if (fs.existsSync(input) && fs.statSync(input).isDirectory()) {
+  const resolvedPath = path.resolve(root, input)
+  if (fs.existsSync(resolvedPath) && fs.statSync(resolvedPath).isDirectory()) {
     return path.join(input, '**/*').replace(/\\/g, '/')
   }
 

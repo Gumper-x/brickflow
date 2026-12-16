@@ -1,6 +1,7 @@
 import { readdir, readFile, realpath, stat, writeFile } from 'node:fs/promises'
 import path from 'node:path'
-import { parseArgs } from 'node:util'
+
+import { loadCliConfig } from '../shared/config.js'
 
 try {
   await main()
@@ -40,33 +41,17 @@ async function collectSvgFiles(input, files, visited) {
 }
 
 async function main() {
-  const { positionals, values } = parseArgs({
-    allowPositionals: true,
-    args: process.argv.slice(3),
-    options: {
-      help: { short: 'h', type: 'boolean' },
-      path: { multiple: true, short: 'p', type: 'string' },
-      verbose: { short: 'v', type: 'boolean' },
-    },
-  })
-
-  if (values.help) {
-    printHelp()
-    return
-  }
-
-  const inputs = [...positionals, ...(values.path ?? [])]
-
-  if (inputs.length === 0 || inputs.some((input) => input.length === 0)) {
-    printHelp()
-    throw new Error('Provide at least one path to a directory or SVG file.')
+  const { config, root } = await loadCliConfig()
+  const options = config.svgFix
+  if (!options?.paths?.length) {
+    throw new Error('Set svgFix.paths in cli.config.ts to at least one SVG file or directory')
   }
 
   const files = new Set()
   const visited = new Set()
 
-  for (const input of inputs) {
-    await collectSvgFiles(await realpath(path.resolve(input)), files, visited)
+  for (const input of options.paths) {
+    await collectSvgFiles(await realpath(path.resolve(root, input)), files, visited)
   }
 
   const svgFiles = [...files]
@@ -92,7 +77,7 @@ async function main() {
         onDiagnostic: (diagnostic) => diagnostics.push(diagnostic),
       })
       for (const diagnostic of diagnostics) {
-        if (diagnostic.level === 'warning' || values.verbose) {
+        if (diagnostic.level === 'warning' || options.verbose) {
           console.warn(`  ${diagnostic.level}: ${diagnostic.code}: ${diagnostic.message}`)
         }
       }
@@ -117,30 +102,4 @@ async function main() {
   if (failed > 0) {
     process.exitCode = 1
   }
-}
-
-function printHelp() {
-  console.log(`brick svg-fix <path...>
-
-Usage:
-  brick svg-fix ./icons/logo.svg
-  brick svg-fix ./icons
-  brick svg-fix ./icons ./assets/icons ./logo.svg
-  brick svg-fix --path ./icons --path ./assets/icons
-
-Options:
-  -p, --path   Directory or SVG file; may be repeated
-  -v, --verbose  Also print applied auto-fixes
-  -h, --help   Show this help
-
-Notes:
-  Converts SVG text and visible strokes into filled outline paths
-  Paths are resolved from the current working directory
-  SVG files are overwritten in place; no output directory is needed
-  Each SVG is processed once, even when supplied paths overlap
-  Fill-only elements, groups, defs, metadata, viewBox and transforms are preserved
-  SVG files without visible strokes are left byte-for-byte unchanged
-  Run brick svg first and brick svg-fix last
-  Exits with code 1 if any file fails
-  Other files and symbolic links discovered inside directories are skipped`)
 }

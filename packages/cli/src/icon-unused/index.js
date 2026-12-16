@@ -1,4 +1,4 @@
-import { parse as parseCode, parseExpression } from '@babel/parser'
+import { parseExpression } from '@babel/parser'
 import traverseModule from '@babel/traverse'
 import { parse as parseVue } from '@vue/compiler-sfc'
 import { globSync } from 'glob'
@@ -7,6 +7,7 @@ import { readdir, readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
+import { literalValue, objectValue, parseScript, propertyName, runIconCheck } from '../shared/icon-projects.js'
 import { createProgress } from '../shared/progress.js'
 
 const traverse = traverseModule.default || traverseModule
@@ -23,20 +24,10 @@ const ignored = [
   '**/tests/**',
 ]
 
-const args = process.argv.slice(3)
-const appArgument = args.indexOf('--app')
 const colorEnabled = process.env.FORCE_COLOR
   ? process.env.FORCE_COLOR !== '0'
   : !process.env.NO_COLOR && process.stdout.isTTY
 const linksEnabled = process.env.FORCE_HYPERLINK === '1' || (process.stdout.isTTY && process.env.TERM !== 'dumb')
-
-if (args.includes('--help') || args.includes('-h')) {
-  console.log('Usage: brick icon-unused --app <nuxt-app-directory>')
-} else if (appArgument < 0 || !args[appArgument + 1]) {
-  throw new Error('Pass --app <nuxt-app-directory>')
-} else {
-  await run(path.resolve(args[appArgument + 1]))
-}
 
 function camelCase(value) {
   return value.replace(/-([a-z])/g, (_, character) => character.toUpperCase())
@@ -194,147 +185,12 @@ function findObjectIcons(root, bindings, seen = new Set()) {
   return icons
 }
 
-function literalValue(node) {
-  return node?.type === 'StringLiteral' ? node.value : null
-}
-
-function objectValue(object, key) {
-  if (object?.type !== 'ObjectExpression') {
-    return null
-  }
-  return (
-    object.properties.find((item) => item.type === 'ObjectProperty' && propertyName(item.key) === key)?.value ??
-    null
-  )
-}
-
 function paint(text, code) {
   return colorEnabled ? `\u001B[${code}m${text}\u001B[0m` : text
 }
 
-function parseScript(source, file, jsx = false, lineOffset = 0) {
-  try {
-    return parseCode(source, { plugins: jsx ? ['typescript', 'jsx'] : ['typescript'], sourceType: 'unambiguous' })
-  } catch (error) {
-    if (error.loc) {
-      throw new Error(
-        `Cannot parse ${file}:${error.loc.line + lineOffset}:${error.loc.column + 1}: ${error.message}`,
-        { cause: error },
-      )
-    }
-    throw error
-  }
-}
-
 function pascalCase(value) {
   return value.split(/[-_]/).map(capitalize).join('')
-}
-
-function propertyName(node) {
-  if (!node) {
-    return null
-  }
-  if (node.type === 'Identifier') {
-    return node.name
-  }
-  if (node.type === 'StringLiteral') {
-    return node.value
-  }
-  return null
-}
-
-function readNuxtIconOptions(ast, configDir) {
-  let options = {}
-  const declarations = new Map()
-  traverse(ast, {
-    VariableDeclarator({ node }) {
-      if (node.id.type === 'Identifier') {
-        declarations.set(node.id.name, node.init)
-      }
-    },
-  })
-
-  const isImportMetaUrl = (node) =>
-    node?.type === 'MemberExpression' &&
-    propertyName(node.property) === 'url' &&
-    node.object.type === 'MetaProperty' &&
-    node.object.meta.name === 'import' &&
-    node.object.property.name === 'meta'
-  const isCurrentDir = (node, seen = new Set()) => {
-    if (node?.type === 'Identifier') {
-      if (seen.has(node.name)) {
-        return false
-      }
-      seen.add(node.name)
-      return isCurrentDir(declarations.get(node.name), seen)
-    }
-    if (node?.type === 'MemberExpression') {
-      return propertyName(node.property) === 'dirname' && node.object.type === 'MetaProperty'
-    }
-    if (node?.type !== 'CallExpression' || node.callee.type !== 'Identifier') {
-      return false
-    }
-    if (node.callee.name === 'dirname') {
-      const argument = node.arguments[0]
-      return (
-        argument?.type === 'CallExpression' &&
-        argument.callee.type === 'Identifier' &&
-        argument.callee.name === 'fileURLToPath' &&
-        isImportMetaUrl(argument.arguments[0])
-      )
-    }
-    return (
-      node.callee.name === 'fileURLToPath' &&
-      node.arguments[0]?.type === 'NewExpression' &&
-      node.arguments[0].callee.type === 'Identifier' &&
-      node.arguments[0].callee.name === 'URL' &&
-      literalValue(node.arguments[0].arguments[0]) === '.' &&
-      isImportMetaUrl(node.arguments[0].arguments[1])
-    )
-  }
-  const iconPath = (node) => {
-    const literal = literalValue(node)
-    if (literal !== null) {
-      return literal
-    }
-    if (
-      node?.type !== 'CallExpression' ||
-      node.callee.type !== 'Identifier' ||
-      node.callee.name !== 'join' ||
-      node.arguments.length < 2 ||
-      !isCurrentDir(node.arguments[0])
-    ) {
-      return null
-    }
-    const segments = node.arguments.slice(1).map(literalValue)
-    return segments.includes(null) ? null : path.join(configDir, ...segments)
-  }
-  traverse(ast, {
-    CallExpression({ node }) {
-      if (node.callee.type !== 'Identifier' || node.callee.name !== 'defineNuxtConfig') {
-        return
-      }
-      const brickflowUi = objectValue(node.arguments[0], 'brickflowUi')
-      const componentDirs = objectValue(node.arguments[0], 'components')
-      const appComponentDirs =
-        componentDirs?.type === 'ArrayExpression'
-          ? componentDirs.elements
-              .filter((entry) => entry?.type === 'ObjectExpression')
-              .map((entry) => ({
-                path: literalValue(objectValue(entry, 'path')),
-                prefix: literalValue(objectValue(entry, 'prefix')),
-              }))
-              .filter((entry) => entry.path)
-          : [{ path: '~/components/', prefix: null }]
-      options = {
-        appComponentDirs,
-        componentPrefix: literalValue(objectValue(brickflowUi, 'componentPrefix')),
-        configPath: literalValue(objectValue(brickflowUi, 'configPath')),
-        iconsPath: iconPath(objectValue(brickflowUi, 'iconsPath')),
-      }
-    },
-  })
-  return options
 }
 
 function readVueTypes(source, file) {
@@ -403,16 +259,8 @@ function resolveUiComponentsDir(appDir) {
   return directory
 }
 
-async function run(appDir) {
-  const nuxtConfigPath = path.join(appDir, 'nuxt.config.ts')
-  const nuxtConfig = parseScript(await readFile(nuxtConfigPath, 'utf8'), nuxtConfigPath)
-  const options = readNuxtIconOptions(nuxtConfig, path.dirname(nuxtConfigPath))
-
-  if (!options.iconsPath) {
-    throw new Error(`brickflowUi.iconsPath must be a string literal or join(currentDir, ...) in ${nuxtConfigPath}`)
-  }
-
-  const iconsDir = path.resolve(appDir, options.iconsPath)
+async function run(appDir, options) {
+  const { iconsDir } = options
   const uiComponentsDir = resolveUiComponentsDir(appDir)
   const uiConfigPath = path.resolve(appDir, (options.configPath || 'ui.config.ts').replace(/^~\//, ''))
   const entries = await readdir(iconsDir, { withFileTypes: true })
@@ -600,10 +448,8 @@ async function run(appDir) {
     }
   }
 
-  if (unused.length || invalid.length) {
-    process.exitCode = 1
-  }
   console.log()
+  return unused.length === 0 && invalid.length === 0
 }
 
 function visitTemplate(node, visit, scope = new Map()) {
@@ -625,3 +471,5 @@ function visitTemplate(node, visit, scope = new Map()) {
     }
   }
 }
+
+await runIconCheck('iconUnused', run)

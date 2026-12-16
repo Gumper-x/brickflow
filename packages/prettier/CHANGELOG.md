@@ -1,5 +1,11 @@
 # @brickflow/prettier
 
+## 0.0.77
+
+### Patch Changes
+
+- New CLI aproach
+
 ## 0.0.76
 
 ### Patch Changes

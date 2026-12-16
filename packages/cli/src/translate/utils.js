@@ -20,10 +20,10 @@ const IGNORED_GLOB_PATTERNS = [
   '**/public/**',
 ]
 const IGNORED_SOURCE_SEGMENTS = ['/node_modules/', '/.nuxt/', '/dist/', '/.output/', '/coverage/', '/public/']
-export const DEFAULT_TRANSLATE_DIRS = ['packages/brick', 'apps/*']
+export const DEFAULT_TRANSLATE_APPS = ['packages/brick', 'apps/*']
 const TRANSLATION_DIRS_GLOB = '{components/**/translate,pages-translate/*,layouts-translate/**,script-translate/*}'
 
-let translateDirs = DEFAULT_TRANSLATE_DIRS
+let translateApps = DEFAULT_TRANSLATE_APPS
 let translateRoots = null
 let workspaceRootDir = null
 
@@ -135,7 +135,7 @@ export function getProjectRoot(id) {
   const normalizedId = id.replace(/[?#].*$/, '')
 
   if (!translateRoots) {
-    setTranslateDirs(undefined, resolveWorkspaceRoot())
+    setTranslateApps(undefined, resolveWorkspaceRoot())
   }
 
   return translateRoots.find((rootDir) => normalizedId.startsWith(`${rootDir}/`)) ?? null
@@ -149,12 +149,12 @@ export function getScriptName(id) {
   return toPageName(relativePath.replace(/\.\w+$/, '').replace(/\//g, '_'))
 }
 
-export function getTranslateDirs() {
-  return translateDirs
+export function getTranslateApps() {
+  return translateApps
 }
 
 export function getTranslationGlobs(fileName) {
-  return translateDirs.map((dir) => `${dir}/${TRANSLATION_DIRS_GLOB}/${fileName}`)
+  return translateApps.map((dir) => `${dir}/${TRANSLATION_DIRS_GLOB}/${fileName}`)
 }
 
 export function getTranslationPaths(id) {
@@ -300,22 +300,16 @@ export function normalize(input) {
   return input.trim().toLowerCase().replace(/\s+/g, ' ')
 }
 
-export function setTranslateDirs(value, workspaceRoot) {
-  const dirs =
-    value === undefined
-      ? DEFAULT_TRANSLATE_DIRS
-      : String(value ?? '')
-          .split(',')
-          .map((dir) => dir.trim().replace(/\\/g, '/').replace(/^\.\//, '').replace(/\/+$/, ''))
-          .filter(Boolean)
+export function setTranslateApps(value, workspaceRoot) {
+  const dirs = (value ?? DEFAULT_TRANSLATE_APPS)
+    .map((dir) => dir.trim().replace(/\\/g, '/').replace(/^\.\//, '').replace(/\/+$/, ''))
+    .filter(Boolean)
 
   if (dirs.length === 0) {
-    throw new Error(
-      'Invalid --dirs value. Use comma-separated directories, for example: --dirs "packages/stem,apps/*"',
-    )
+    throw new Error('Set translate.apps in cli.config.ts to at least one application path or glob')
   }
 
-  translateDirs = dirs
+  translateApps = dirs
   workspaceRootDir = workspaceRoot
   translateRoots = globSync(dirs, {
     absolute: true,

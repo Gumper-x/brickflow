@@ -6,30 +6,7 @@ import path from 'path'
 import sharp from 'sharp'
 import { optimize } from 'svgo'
 
-const args = process.argv.slice(3)
-
-if (args.includes('--help') || args.includes('-h')) {
-  printHelp()
-  process.exit(0)
-}
-
-const options = parseArgs(args)
-
-if (!options.path) {
-  printHelp()
-  process.exit(1)
-}
-
-const iconsDir = path.resolve(process.cwd(), options.path)
-const scopeName = options.name || path.basename(iconsDir)
-
-if (!fs.existsSync(iconsDir)) {
-  throw new Error(`Icon directory not found: ${iconsDir}`)
-}
-
-if (!fs.statSync(iconsDir).isDirectory()) {
-  throw new Error(`Icon path must be a directory: ${iconsDir}`)
-}
+import { runIconCheck } from '../shared/icon-projects.js'
 
 const allowedDuplicateIconPairs = new Set([
   'bounty::affiliate-block-percent::clock-filled',
@@ -601,55 +578,6 @@ function pairKeyFromIndexes(firstIndex, secondIndex) {
   return firstIndex < secondIndex ? `${firstIndex}:${secondIndex}` : `${secondIndex}:${firstIndex}`
 }
 
-function parseArgs(rawArgs) {
-  const parsedOptions = {
-    name: null,
-    path: null,
-  }
-  const positional = []
-
-  for (let index = 0; index < rawArgs.length; index += 1) {
-    const value = rawArgs[index]
-
-    if (value === '--path') {
-      parsedOptions.path = rawArgs[index + 1] ?? null
-      index += 1
-      continue
-    }
-
-    if (value === '--name') {
-      parsedOptions.name = rawArgs[index + 1] ?? null
-      index += 1
-      continue
-    }
-
-    positional.push(value)
-  }
-
-  if (!parsedOptions.path) {
-    parsedOptions.path = positional[0] ?? null
-  }
-
-  if (!parsedOptions.name) {
-    parsedOptions.name = positional[1] ?? null
-  }
-
-  return parsedOptions
-}
-
-function printHelp() {
-  console.log(`brick icon-duplicate <path> [name]
-
-Usage:
-  brick icon-duplicate ./path/to/svg-icons
-  brick icon-duplicate ./path/to/svg-icons bounty
-  brick icon-duplicate --path ./path/to/svg-icons --name bounty
-
-  Notes:
-  path: directory with source .svg icons
-  name: label for logs and allowed duplicate pairs; default is the directory name`)
-}
-
 function renderForDHash(svgContent) {
   const width = D_HASH_SIZE + 1
   const height = D_HASH_SIZE
@@ -776,6 +704,128 @@ function renderForStrictHash(svgContent) {
     .toBuffer({ resolveWithObject: true })
 }
 
+async function run(appDir, { iconsDir }) {
+  const scopeName = path.basename(appDir)
+
+  if (!fs.existsSync(iconsDir)) {
+    throw new Error(`Icon directory not found: ${iconsDir}`)
+  }
+
+  if (!fs.statSync(iconsDir).isDirectory()) {
+    throw new Error(`Icon path must be a directory: ${iconsDir}`)
+  }
+
+  const startAt = Date.now()
+  const svgFiles = globSync('**/*.svg', {
+    absolute: true,
+    cwd: iconsDir,
+    nodir: true,
+  }).sort()
+
+  if (svgFiles.length < 2) {
+    console.log(`[${scopeName}] skip: ${svgFiles.length} icon(s)`)
+    return true
+  }
+
+  console.log(`Start icon-duplicate for "${scopeName}"`)
+  console.log(`[${scopeName}] ${svgFiles.length} icons`)
+
+  const totalPairsEstimate = (svgFiles.length * (svgFiles.length - 1)) / 2
+  const progress = createProgressTracker(
+    `${scopeName} pipeline step 1/3 hash & render`,
+    svgFiles.length + totalPairsEstimate + 1,
+  )
+  const entries = []
+
+  for (const svgPath of svgFiles) {
+    const svg = fs.readFileSync(svgPath, 'utf8')
+    const normalizedSvg = normalizeSvg(svg, svgPath)
+    const artifacts = await createIconArtifacts(normalizedSvg, svgPath)
+
+    entries.push({
+      ...artifacts,
+      filePath: svgPath,
+    })
+
+    progress.tick()
+  }
+
+  const duplicateGraph = new Map(entries.map((entry) => [entry.filePath, new Set()]))
+  const exactPairKeys = new Set()
+  const exactGroups = buildExactHashMap(entries)
+
+  for (const indexes of exactGroups) {
+    for (let leftIndex = 0; leftIndex < indexes.length; leftIndex += 1) {
+      for (let rightIndex = leftIndex + 1; rightIndex < indexes.length; rightIndex += 1) {
+        const firstEntryIndex = indexes[leftIndex]
+        const secondEntryIndex = indexes[rightIndex]
+        exactPairKeys.add(pairKeyFromIndexes(firstEntryIndex, secondEntryIndex))
+        addEdgeByIndexes(duplicateGraph, entries, firstEntryIndex, secondEntryIndex)
+      }
+    }
+  }
+
+  console.log(`  ${scopeName} step 1/3 exact hash pairs: ${exactPairKeys.size}`)
+
+  progress.setLabel(`${scopeName} pipeline step 2/3 simple filter`)
+  const { candidatePairs, directPairs, totalPairs } = buildSimpleCandidatePairs(entries, exactPairKeys, progress)
+
+  for (const [leftIndex, rightIndex] of directPairs) {
+    addEdgeByIndexes(duplicateGraph, entries, leftIndex, rightIndex)
+  }
+
+  console.log(
+    `  ${scopeName} step 2/3 direct(semantic 100%)=${directPairs.length}, candidates=${candidatePairs.length} (similarity >= ${SIMPLE_SIMILARITY_THRESHOLD}% and IoU >= ${SIMPLE_IOU_THRESHOLD_PERCENT}%)`,
+  )
+
+  progress.setTotal(svgFiles.length + totalPairs + candidatePairs.length)
+  progress.setLabel(`${scopeName} pipeline step 3/3 looks-same`)
+  const looksSamePairs = await runLooksSameOnCandidates(entries, candidatePairs, progress)
+
+  for (const pairKey of looksSamePairs) {
+    const [leftIndexRaw, rightIndexRaw] = pairKey.split(':')
+    const leftIndex = Number(leftIndexRaw)
+    const rightIndex = Number(rightIndexRaw)
+
+    if (!Number.isInteger(leftIndex) || !Number.isInteger(rightIndex)) {
+      continue
+    }
+
+    addEdgeByIndexes(duplicateGraph, entries, leftIndex, rightIndex)
+  }
+
+  console.log(`  ${scopeName} step 3/3 looks-same duplicates: ${looksSamePairs.size}`)
+
+  const duplicateGroups = buildDuplicateGroups(duplicateGraph, iconsDir)
+    .map((group) => ({
+      ...group,
+      duplicateIcons: group.duplicateIcons.filter((duplicateIcon) => {
+        return !isAllowedDuplicateIconPair(scopeName, group.iconName, duplicateIcon)
+      }),
+    }))
+    .filter((group) => group.duplicateIcons.length > 0)
+
+  console.log(`  ${scopeName} done in ${formatDuration(Date.now() - startAt)}; groups: ${duplicateGroups.length}`)
+  console.log(`\nicon-duplicate finished in ${formatDuration(Date.now() - startAt)}`)
+
+  if (duplicateGroups.length === 0) {
+    console.log('✅ No duplicate icons found')
+    return true
+  }
+
+  console.error('❌ Duplicate icons found:')
+  console.error(
+    `Pipeline: step1 exact-hash -> step2 simple-similarity>=${SIMPLE_SIMILARITY_THRESHOLD}% + IoU>=${SIMPLE_IOU_THRESHOLD_PERCENT}% -> step3 looks-same (strict equal only, tolerance=${LOOKS_SAME_OPTIONS.tolerance}, ignoreAntialiasing=${LOOKS_SAME_OPTIONS.ignoreAntialiasing})`,
+  )
+  console.error(`\n[${scopeName}]`)
+
+  for (const group of duplicateGroups) {
+    console.error(`${group.iconName} - [${group.duplicateIcons.join(', ')}]`)
+  }
+
+  return false
+}
+
 async function runLooksSameOnCandidates(entries, candidatePairs, progressTracker) {
   const duplicatePairKeys = new Set()
 
@@ -817,112 +867,4 @@ async function runLooksSameOnCandidates(entries, candidatePairs, progressTracker
   return duplicatePairKeys
 }
 
-const startAt = Date.now()
-const svgFiles = globSync('**/*.svg', {
-  absolute: true,
-  cwd: iconsDir,
-  nodir: true,
-}).sort()
-
-if (svgFiles.length < 2) {
-  console.log(`[${scopeName}] skip: ${svgFiles.length} icon(s)`)
-  process.exit(0)
-}
-
-console.log(`Start icon-duplicate for "${scopeName}"`)
-console.log(`[${scopeName}] ${svgFiles.length} icons`)
-
-const totalPairsEstimate = (svgFiles.length * (svgFiles.length - 1)) / 2
-const progress = createProgressTracker(
-  `${scopeName} pipeline step 1/3 hash & render`,
-  svgFiles.length + totalPairsEstimate + 1,
-)
-const entries = []
-
-for (const svgPath of svgFiles) {
-  const svg = fs.readFileSync(svgPath, 'utf8')
-  const normalizedSvg = normalizeSvg(svg, svgPath)
-  const artifacts = await createIconArtifacts(normalizedSvg, svgPath)
-
-  entries.push({
-    ...artifacts,
-    filePath: svgPath,
-  })
-
-  progress.tick()
-}
-
-const duplicateGraph = new Map(entries.map((entry) => [entry.filePath, new Set()]))
-const exactPairKeys = new Set()
-const exactGroups = buildExactHashMap(entries)
-
-for (const indexes of exactGroups) {
-  for (let leftIndex = 0; leftIndex < indexes.length; leftIndex += 1) {
-    for (let rightIndex = leftIndex + 1; rightIndex < indexes.length; rightIndex += 1) {
-      const firstEntryIndex = indexes[leftIndex]
-      const secondEntryIndex = indexes[rightIndex]
-      exactPairKeys.add(pairKeyFromIndexes(firstEntryIndex, secondEntryIndex))
-      addEdgeByIndexes(duplicateGraph, entries, firstEntryIndex, secondEntryIndex)
-    }
-  }
-}
-
-console.log(`  ${scopeName} step 1/3 exact hash pairs: ${exactPairKeys.size}`)
-
-progress.setLabel(`${scopeName} pipeline step 2/3 simple filter`)
-const { candidatePairs, directPairs, totalPairs } = buildSimpleCandidatePairs(entries, exactPairKeys, progress)
-
-for (const [leftIndex, rightIndex] of directPairs) {
-  addEdgeByIndexes(duplicateGraph, entries, leftIndex, rightIndex)
-}
-
-console.log(
-  `  ${scopeName} step 2/3 direct(semantic 100%)=${directPairs.length}, candidates=${candidatePairs.length} (similarity >= ${SIMPLE_SIMILARITY_THRESHOLD}% and IoU >= ${SIMPLE_IOU_THRESHOLD_PERCENT}%)`,
-)
-
-progress.setTotal(svgFiles.length + totalPairs + candidatePairs.length)
-progress.setLabel(`${scopeName} pipeline step 3/3 looks-same`)
-const looksSamePairs = await runLooksSameOnCandidates(entries, candidatePairs, progress)
-
-for (const pairKey of looksSamePairs) {
-  const [leftIndexRaw, rightIndexRaw] = pairKey.split(':')
-  const leftIndex = Number(leftIndexRaw)
-  const rightIndex = Number(rightIndexRaw)
-
-  if (!Number.isInteger(leftIndex) || !Number.isInteger(rightIndex)) {
-    continue
-  }
-
-  addEdgeByIndexes(duplicateGraph, entries, leftIndex, rightIndex)
-}
-
-console.log(`  ${scopeName} step 3/3 looks-same duplicates: ${looksSamePairs.size}`)
-
-const duplicateGroups = buildDuplicateGroups(duplicateGraph, iconsDir)
-  .map((group) => ({
-    ...group,
-    duplicateIcons: group.duplicateIcons.filter((duplicateIcon) => {
-      return !isAllowedDuplicateIconPair(scopeName, group.iconName, duplicateIcon)
-    }),
-  }))
-  .filter((group) => group.duplicateIcons.length > 0)
-
-console.log(`  ${scopeName} done in ${formatDuration(Date.now() - startAt)}; groups: ${duplicateGroups.length}`)
-console.log(`\nicon-duplicate finished in ${formatDuration(Date.now() - startAt)}`)
-
-if (duplicateGroups.length === 0) {
-  console.log('✅ No duplicate icons found')
-  process.exit(0)
-}
-
-console.error('❌ Duplicate icons found:')
-console.error(
-  `Pipeline: step1 exact-hash -> step2 simple-similarity>=${SIMPLE_SIMILARITY_THRESHOLD}% + IoU>=${SIMPLE_IOU_THRESHOLD_PERCENT}% -> step3 looks-same (strict equal only, tolerance=${LOOKS_SAME_OPTIONS.tolerance}, ignoreAntialiasing=${LOOKS_SAME_OPTIONS.ignoreAntialiasing})`,
-)
-console.error(`\n[${scopeName}]`)
-
-for (const group of duplicateGroups) {
-  console.error(`${group.iconName} - [${group.duplicateIcons.join(', ')}]`)
-}
-
-process.exit(1)
+await runIconCheck('iconDuplicate', run)

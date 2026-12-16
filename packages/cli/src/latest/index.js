@@ -2,25 +2,13 @@ import { exec } from 'child_process'
 import fs from 'fs'
 import { globSync } from 'glob'
 
-import { resolveWorkspaceRoot } from '../shared/workspace-root.js'
+import { loadCliConfig } from '../shared/config.js'
 
-const args = process.argv.slice(3)
-const filters = args.filter((arg) => arg !== '--help' && arg !== '-h')
-
-if (args.includes('--help') || args.includes('-h')) {
-  printHelp()
-  process.exit(0)
-}
-
-if (filters.some((filter) => !isValidFilter(filter))) {
-  printHelp()
-  process.exit(1)
-}
-
-const workspaceRoot = resolveWorkspaceRoot()
+const { config, root } = await loadCliConfig()
+const filters = config.latest?.filters ?? []
 const packageJsonPaths = globSync('**/package.json', {
   absolute: true,
-  cwd: workspaceRoot,
+  cwd: root,
   ignore: ['**/node_modules/**'],
 }).sort()
 const latestVersions = await readLatestVersions(packageJsonPaths, filters)
@@ -81,10 +69,6 @@ function escapeRegex(value) {
   return value.replace(/[|\\{}()[\]^$+?.]/g, '\\$&')
 }
 
-function isValidFilter(value) {
-  return typeof value === 'string' && value.length > 0
-}
-
 function isWorkspaceVersion(value) {
   return value === 'workspace:*' || value === 'workspace: *'
 }
@@ -101,21 +85,6 @@ function matchesFilter(packageName, filter) {
   const pattern = escapeRegex(filter).replace(/\*/g, '.*').replace(/\?/g, '.')
 
   return new RegExp(`^${pattern}$`).test(packageName)
-}
-
-function printHelp() {
-  console.log(`brick latest
-
-Usage:
-  brick latest
-  brick latest "@brickflow/*"
-  brick latest "vue" "@brickflow/*"
-
-  Notes:
-  Scans all package.json files in the repository, including the root one
-  Updates dependencies and devDependencies to the latest npm versions
-  Optional wildcard filters limit which package names are updated
-  Skips workspace:* versions`)
 }
 
 function readLatestVersion(packageName) {

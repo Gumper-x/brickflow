@@ -1,9 +1,4 @@
-import { generateContentWithLimits } from './gemini.js'
-import { getTranslateRuntimeConfig } from './runtime-config.js'
-
-const MODEL = process.env.TRANSLATE_AI_MODEL || 'gemini-3.1-flash-lite-preview'
-
-export async function translateBatch(strings, options) {
+export async function translateBatch(strings, options, { generateText, productContext }) {
   const { componentContext = '', sourceLocale = 'en', targetLocales = [] } = options ?? {}
 
   if (!Array.isArray(strings) || strings.length === 0) {
@@ -11,16 +6,17 @@ export async function translateBatch(strings, options) {
   }
 
   const contents = buildContents(strings, sourceLocale, targetLocales, componentContext)
-  const systemInstruction = buildSystemInstruction()
+  const systemInstruction = buildSystemInstruction(productContext)
   const maxRetries = 3
 
   for (let attempt = 1; attempt <= maxRetries; attempt++) {
+    const raw = await generateText({ contents, systemInstruction })
+
     try {
-      const raw = await requestTranslation(contents, systemInstruction)
       const parsed = safeParse(raw)
       return normalizeTranslations(parsed, strings, targetLocales)
     } catch (error) {
-      console.warn(`AI translate attempt ${attempt}/${maxRetries} failed`)
+      console.warn(`Invalid translation response on attempt ${attempt}/${maxRetries}`)
 
       if (attempt === maxRetries) {
         throw new Error('Translation failed after retries', { cause: error })
@@ -57,9 +53,7 @@ function buildContents(strings, sourceLocale, targetLocales, componentContext) {
   ].join('\n')
 }
 
-function buildSystemInstruction() {
-  const { productContext } = getTranslateRuntimeConfig()
-
+function buildSystemInstruction(productContext) {
   return [
     'You are a professional localization engine for a paid adult content platform.',
     '',
@@ -141,19 +135,6 @@ function normalizeTranslations(parsed, strings, targetLocales) {
   }
 
   return result
-}
-
-async function requestTranslation(contents, systemInstruction) {
-  const { apiKey } = getTranslateRuntimeConfig()
-
-  return await generateContentWithLimits({
-    apiKey,
-    config: {
-      systemInstruction,
-    },
-    contents,
-    model: MODEL,
-  })
 }
 
 function safeParse(text) {

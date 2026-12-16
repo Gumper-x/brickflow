@@ -15,16 +15,17 @@
     "pack:publish": "pnpm build && node ./scripts/publish-packages.mjs",
     "pack:publish:dry": "pnpm build && node ./scripts/publish-packages.mjs --dry-run",
     "lint:fix": "pnpm --filter \"./apps/**\" --filter \"./packages/**\" --parallel --stream lint:fix",
-    "lint:icon": "node ./packages/cli/index.mjs icon-unused --app ./apps/playground && node ./packages/cli/index.mjs icon-duplicate ./apps/playground/icons",
+    "lint:icon": "node ./packages/cli/index.mjs icon-unused && node ./packages/cli/index.mjs icon-duplicate",
     "lint:component": "node ./packages/cli/index.mjs component-unused",
     "lint": "pnpm --filter @brickflow/ui build && pnpm --filter \"./apps/**\" --filter \"./packages/**\" --parallel --stream lint",
     "format": "pnpm --filter \"./apps/**\" --filter \"./packages/**\" --parallel --stream format",
     "format:check": "pnpm --filter \"./apps/**\" --filter \"./packages/**\" --parallel --stream format:check",
     "latest": "node ./packages/cli/index.mjs latest",
-    "svg-fix": "node ./packages/cli/index.mjs svg-fix ./apps/playground/icons",
+    "svg-fix": "node ./packages/cli/index.mjs svg-fix",
     "svg": "node ./packages/cli/index.mjs svg",
     "translate-context": "node ./packages/cli/index.mjs translate-context",
-    "clear": "rm -rf node_modules pnpm-lock.yaml package-lock.json **/**/.nuxt **/**/node_modules **/**/pnpm-lock.yaml **/**/package-lock.json **/**/dist **/**/.DS_Store"
+    "brick": "node ./packages/cli/index.mjs",
+    "clear": "node ./packages/cli/index.mjs clear"
   },
   "devDependencies": {
     "@changesets/cli": "3.1.0",

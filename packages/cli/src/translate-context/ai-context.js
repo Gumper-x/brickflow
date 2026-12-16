@@ -1,34 +1,12 @@
-#!/usr/bin/env node
-
 import fs from 'fs'
 import { globSync } from 'glob'
-import { dirname, join, relative, resolve } from 'path'
-import { fileURLToPath } from 'url'
+import { dirname, join, relative } from 'path'
 
-import { resolveWorkspaceRoot } from '../shared/workspace-root.js'
-import { generateContentWithLimits } from '../translate/gemini.js'
-import {
-  buildTranslateHelp,
-  DEFAULT_CONTEXT_MODEL,
-  getTranslateRuntimeConfig,
-  parseTranslateRuntimeArgs,
-  setTranslateRuntimeConfig,
-} from '../translate/runtime-config.js'
-import {
-  getTranslationGlobs,
-  listTranslationTargets,
-  setTranslateDirs,
-  stringifySortedJson,
-} from '../translate/utils.js'
+import { getTranslationGlobs, stringifySortedJson } from '../translate/utils.js'
 
-const workspaceRoot = resolveWorkspaceRoot()
 const CONTEXT_FILE_NAME = 'ai-context.json'
 const CHANGE_THRESHOLD = readFloat('TRANSLATE_CONTEXT_MIN_CHANGE', 0.3)
 const SOURCE_MAX_CHARS = readPositiveInt('TRANSLATE_CONTEXT_SOURCE_MAX_CHARS', 16000)
-
-export function buildAiContextHelp(command = 'brick translate-context') {
-  return `${buildTranslateHelp(command, { includeLocales: false })}\n\nExtra:\n  --force`
-}
 
 export function calculateChangeRatio(previousSource, nextSource) {
   const before = normalizeSource(previousSource)
@@ -46,31 +24,44 @@ export function calculateChangeRatio(previousSource, nextSource) {
   return 1 - commonLines / maxLines
 }
 
-export async function ensureAiContext({ force = false, sample, samplePath, sourceFilePath }) {
-  const state = getAiContextState({ force, samplePath, sourceFilePath })
+export async function generateAiContexts({ runtime, targets, workspaceRoot }) {
+  removeObsoleteAiContexts(targets, workspaceRoot)
 
-  if (!state.shouldRegenerate) {
-    return state.description
+  const progress = createProgress(targets.length, workspaceRoot)
+
+  for (const { samplePath, sourceFilePath } of targets) {
+    if (!sourceFilePath || !fs.existsSync(samplePath)) {
+      console.warn(`⚠️  Context skipped (source not found): ${relative(workspaceRoot, samplePath)}`)
+      progress(samplePath, 'skipped')
+      continue
+    }
+
+    const state = getAiContextState({ samplePath, sourceFilePath })
+
+    if (!state.shouldRegenerate) {
+      progress(samplePath, 'unchanged')
+      continue
+    }
+
+    await writeAiContext({
+      runtime,
+      sample: JSON.parse(fs.readFileSync(samplePath, 'utf-8')),
+      samplePath,
+      state,
+      workspaceRoot,
+    })
+
+    progress(samplePath, 'updated')
   }
 
-  const description = await generateContextDescription({
-    sample,
-    samplePath,
-    sourceCode: state.sourceCode,
-    sourceFilePath: state.sourceFilePath,
-  })
-
-  const next = {
-    description,
-    sourceSnapshot: state.sourceCode,
+  if (targets.length > 0) {
+    process.stdout.write('\n')
   }
 
-  writeTextPreservingEol(state.contextPath, stringifySortedJson(next))
-
-  return description
+  console.log(`✅ Done: ${targets.length} context files`)
 }
 
-export function getAiContextState({ force = false, samplePath, sourceFilePath }) {
+export function getAiContextState({ samplePath, sourceFilePath }) {
   if (!samplePath || !sourceFilePath || !fs.existsSync(sourceFilePath)) {
     return {
       changeRatio: 0,
@@ -89,13 +80,11 @@ export function getAiContextState({ force = false, samplePath, sourceFilePath })
   const existing = readContextFile(contextPath)
   const changeRatio = existing?.sourceSnapshot ? calculateChangeRatio(existing.sourceSnapshot, sourceCode) : 1
   const hasDescription = typeof existing?.description === 'string' && existing.description.length > 0
-  const shouldRegenerate = force || !hasDescription || changeRatio >= CHANGE_THRESHOLD
+  const shouldRegenerate = !hasDescription || changeRatio >= CHANGE_THRESHOLD
 
   let reason = 'reuse'
 
-  if (force) {
-    reason = 'force'
-  } else if (!hasDescription) {
+  if (!hasDescription) {
     reason = 'missing_context'
   } else if (changeRatio >= CHANGE_THRESHOLD) {
     reason = 'changed_30_percent'
@@ -123,90 +112,6 @@ export function readAiContextDescription(samplePath) {
   return typeof description === 'string' && description.length > 0 ? description : null
 }
 
-export function removeObsoleteAiContexts(targets, rootDir = workspaceRoot) {
-  const activeContextPaths = new Set(targets.map(({ samplePath }) => getContextFilePath(samplePath)))
-  const contextPaths = globSync(getTranslationGlobs(CONTEXT_FILE_NAME), {
-    absolute: true,
-    cwd: rootDir,
-    nodir: true,
-  }).sort()
-
-  for (const contextPath of contextPaths) {
-    if (activeContextPaths.has(contextPath)) {
-      continue
-    }
-
-    fs.rmSync(contextPath)
-    console.log(`🗑️  Context removed (sample not found): ${relative(rootDir, contextPath)}`)
-  }
-}
-
-export async function runAiContextCli(rawArgs = process.argv.slice(3), command = 'brick translate-context') {
-  const helpText = buildAiContextHelp(command)
-
-  if (rawArgs.includes('--help') || rawArgs.includes('-h')) {
-    console.log(helpText)
-    process.exit(0)
-  }
-
-  const force = rawArgs.includes('--force')
-  const filteredArgs = rawArgs.filter((arg) => arg !== '--force')
-  const { options, positional } = parseTranslateRuntimeArgs(filteredArgs)
-
-  try {
-    setTranslateRuntimeConfig(options)
-    setTranslateDirs(options.dirs, workspaceRoot)
-  } catch (error) {
-    console.error(error instanceof Error ? error.message : String(error))
-    console.error('')
-    console.error(helpText)
-    process.exit(1)
-  }
-
-  const targets = listTranslationTargets(workspaceRoot)
-  const requestedSamplePaths =
-    positional.length > 0 ? new Set(positional.map((samplePath) => resolve(workspaceRoot, samplePath))) : null
-  const targetEntries = requestedSamplePaths
-    ? targets.filter(({ samplePath }) => requestedSamplePaths.has(samplePath))
-    : targets
-
-  if (!requestedSamplePaths) {
-    removeObsoleteAiContexts(targets)
-  }
-
-  const progress = createProgress(targetEntries.length)
-
-  for (const { samplePath, sourceFilePath } of targetEntries) {
-    if (!sourceFilePath || !fs.existsSync(samplePath)) {
-      console.warn(`⚠️  Context skipped (source not found): ${relative(workspaceRoot, samplePath)}`)
-      progress(samplePath, 'skipped')
-      continue
-    }
-
-    const state = getAiContextState({ force, samplePath, sourceFilePath })
-
-    if (!state.shouldRegenerate) {
-      progress(samplePath, 'unchanged')
-      continue
-    }
-
-    await ensureAiContext({
-      force,
-      sample: JSON.parse(fs.readFileSync(samplePath, 'utf-8')),
-      samplePath,
-      sourceFilePath,
-    })
-
-    progress(samplePath, 'updated')
-  }
-
-  if (targetEntries.length > 0) {
-    process.stdout.write('\n')
-  }
-
-  console.log(`✅ Done: ${targetEntries.length} context files`)
-}
-
 function buildContextContents({ sampleEntries, samplePath, sourceCode, sourceFilePath }) {
   return [
     `Sample path: ${samplePath}`,
@@ -220,9 +125,7 @@ function buildContextContents({ sampleEntries, samplePath, sourceCode, sourceFil
   ].join('\n')
 }
 
-function buildContextSystemInstruction() {
-  const { productContext } = getTranslateRuntimeConfig()
-
+function buildContextSystemInstruction(productContext) {
   return [
     'You are generating translation context for a UI component.',
     'Write a compact but informative description for translators.',
@@ -250,7 +153,7 @@ function cleanText(text) {
     .trim()
 }
 
-function createProgress(total) {
+function createProgress(total, workspaceRoot) {
   let done = 0
   const start = Date.now()
 
@@ -279,30 +182,6 @@ function detectEol(filePath) {
 
   const text = fs.readFileSync(filePath, 'utf-8')
   return text.includes('\r\n') ? '\r\n' : '\n'
-}
-
-async function generateContextDescription({ sample, samplePath, sourceCode, sourceFilePath }) {
-  const sampleEntries = Object.entries(sample ?? {})
-    .slice(0, 40)
-    .map(([key, text]) => ({
-      key,
-      text,
-    }))
-  const responseText = await generateContentWithLimits({
-    apiKey: getTranslateRuntimeConfig().apiKey,
-    config: {
-      systemInstruction: buildContextSystemInstruction(),
-    },
-    contents: buildContextContents({
-      sampleEntries,
-      samplePath: relative(workspaceRoot, samplePath),
-      sourceCode: sourceCode.slice(0, SOURCE_MAX_CHARS),
-      sourceFilePath: relative(workspaceRoot, sourceFilePath),
-    }),
-    model: getTranslateRuntimeConfig().contextModel || DEFAULT_CONTEXT_MODEL,
-  })
-
-  return cleanText(responseText)
 }
 
 function longestCommonSubsequenceLength(left, right) {
@@ -364,6 +243,24 @@ function readPositiveInt(name, fallback) {
   return Number.isFinite(value) && value > 0 ? value : fallback
 }
 
+function removeObsoleteAiContexts(targets, rootDir) {
+  const activeContextPaths = new Set(targets.map(({ samplePath }) => getContextFilePath(samplePath)))
+  const contextPaths = globSync(getTranslationGlobs(CONTEXT_FILE_NAME), {
+    absolute: true,
+    cwd: rootDir,
+    nodir: true,
+  }).sort()
+
+  for (const contextPath of contextPaths) {
+    if (activeContextPaths.has(contextPath)) {
+      continue
+    }
+
+    fs.rmSync(contextPath)
+    console.log(`🗑️  Context removed (sample not found): ${relative(rootDir, contextPath)}`)
+  }
+}
+
 function shortenPath(filePath, maxLength = 72) {
   if (filePath.length <= maxLength) {
     return filePath
@@ -372,12 +269,33 @@ function shortenPath(filePath, maxLength = 72) {
   return `...${filePath.slice(-(maxLength - 3))}`
 }
 
+async function writeAiContext({ runtime, sample, samplePath, state, workspaceRoot }) {
+  const sampleEntries = Object.entries(sample ?? {})
+    .slice(0, 40)
+    .map(([key, text]) => ({
+      key,
+      text,
+    }))
+  const responseText = await runtime.generateText({
+    contents: buildContextContents({
+      sampleEntries,
+      samplePath: relative(workspaceRoot, samplePath),
+      sourceCode: state.sourceCode.slice(0, SOURCE_MAX_CHARS),
+      sourceFilePath: relative(workspaceRoot, state.sourceFilePath),
+    }),
+    systemInstruction: buildContextSystemInstruction(runtime.productContext),
+  })
+
+  const description = cleanText(responseText)
+  if (!description) {
+    throw new Error(`The model returned an empty context for ${relative(workspaceRoot, samplePath)}`)
+  }
+
+  writeTextPreservingEol(state.contextPath, stringifySortedJson({ description, sourceSnapshot: state.sourceCode }))
+}
+
 function writeTextPreservingEol(filePath, content) {
   const eol = detectEol(filePath)
   const normalized = String(content).replace(/\r?\n/g, eol)
   fs.writeFileSync(filePath, normalized, 'utf-8')
-}
-
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  await runAiContextCli(process.argv.slice(2), 'node packages/cli/src/translate-context/ai-context.js')
 }

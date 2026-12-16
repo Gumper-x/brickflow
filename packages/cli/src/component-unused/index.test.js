@@ -17,19 +17,37 @@ test('scans TypeScript generics and configured Nuxt component prefixes', () => {
   }
 
   try {
+    put('cli.config.ts', "export default { componentUnused: { root: './project', app: './project' } }")
     put(
-      'nuxt.config.ts',
+      'project/nuxt.config.ts',
       "export default defineNuxtConfig({ components: [{ path: '~/components', prefix: 'Brand' }] })",
     )
-    put('components/Card/index.vue', '<template><div>Card</div></template>')
-    put('components/Widget/index.client.vue', '<template><div>Widget</div></template>')
-    put('pages/index.vue', '<template><BrandCard /><BrandWidget /></template>')
-    put('utils/checkup.ts', 'export const isPresent = <T>(value: T): value is NonNullable<T> => value != null')
+    put('project/components/Card/index.vue', '<template><div>Card</div></template>')
+    put('project/components/Widget/index.client.vue', '<template><div>Widget</div></template>')
+    put('project/pages/index.vue', '<template><BrandCard /><BrandWidget /></template>')
+    put(
+      'project/utils/checkup.ts',
+      'export const isPresent = <T>(value: T): value is NonNullable<T> => value != null',
+    )
 
-    const output = execFileSync(process.execPath, [cli, 'component-unused', '--root', root], { encoding: 'utf8' })
+    const options = {
+      cwd: path.join(root, 'project/pages'),
+      encoding: 'utf8',
+      input: 'component-unused\n',
+    }
+    const output = execFileSync(process.execPath, [cli], options)
     assert.match(output, /2 components/)
     assert.match(output, /2 used/)
     assert.match(output, /0 unused/)
+
+    put('cli.config.ts', "export default { componentUnused: { app: './does-not-exist' } }")
+    put('settings/alternate.ts', "export default { componentUnused: { root: '../project', app: '../project' } }")
+    const overridden = execFileSync(
+      process.execPath,
+      [cli, 'component-unused', '--config=../../settings/alternate.ts'],
+      { cwd: options.cwd, encoding: 'utf8' },
+    )
+    assert.match(overridden, /2 used/)
   } finally {
     rmSync(root, { force: true, recursive: true })
   }

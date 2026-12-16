@@ -1,7 +1,7 @@
 import fs from 'fs'
 import path from 'path'
 
-const WORKSPACE_MARKERS = ['.git', 'pnpm-workspace.yaml', 'lerna.json', 'turbo.json']
+const WORKSPACE_MARKERS = ['.git', 'pnpm-workspace.yaml', 'lerna.json', 'turbo.json', 'cli.config.ts']
 
 export function resolveWorkspaceRoot(startDir = process.cwd()) {
   let currentDir = path.resolve(startDir)

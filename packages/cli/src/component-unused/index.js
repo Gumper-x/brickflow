@@ -7,8 +7,8 @@ import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 
+import { loadCliConfig } from '../shared/config.js'
 import { createProgress } from '../shared/progress.js'
-import { resolveWorkspaceRoot } from '../shared/workspace-root.js'
 
 const traverse = traverseModule.default || traverseModule
 const ignored = [
@@ -23,7 +23,6 @@ const ignored = [
   '**/tests/**',
   '**/__tests__/**',
 ]
-const args = process.argv.slice(3)
 const color = process.env.FORCE_COLOR
   ? process.env.FORCE_COLOR !== '0'
   : !process.env.NO_COLOR && process.stdout.isTTY
@@ -90,17 +89,6 @@ function fileLink(file) {
   const name = path.relative(process.cwd(), file) || file
   const label = paint(name.startsWith('..') ? file : name, '36')
   return links ? `\u001b]8;;${pathToFileURL(file).href}\u001b\\${label}\u001b]8;;\u001b\\` : label
-}
-
-function option(name) {
-  const index = args.indexOf(name)
-  if (index < 0) {
-    return null
-  }
-  if (!args[index + 1] || args[index + 1].startsWith('--')) {
-    throw new Error(`${name} requires a directory`)
-  }
-  return path.resolve(args[index + 1])
 }
 
 function parseScript(source, file) {
@@ -181,8 +169,10 @@ async function readProject(dir) {
 }
 
 async function run() {
-  const root = option('--root') || resolveWorkspaceRoot()
-  const target = option('--app')
+  const { config, root: configRoot } = await loadCliConfig()
+  const options = config.componentUnused
+  const root = path.resolve(configRoot, options?.root ?? '.')
+  const target = options?.app ? path.resolve(configRoot, options.app) : null
   const configFiles = globSync('**/nuxt.config.{ts,js,mjs,mts}', { absolute: true, cwd: root, ignore: ignored })
   const directories = new Set(configFiles.map(path.dirname))
   if (target) {
@@ -368,9 +358,4 @@ function scanTemplateExpression(expression, use) {
   }
 }
 
-if (args.includes('--help') || args.includes('-h')) {
-  console.log('Usage: brick component-unused [--app <nuxt-project>] [--root <workspace>]')
-  console.log('Scans all local Nuxt projects in the workspace; --app limits the reported components.')
-} else {
-  await run()
-}
+await run()

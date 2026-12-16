@@ -2,11 +2,13 @@
 
 #### UI, CLI, LINT, CODE STYLE
 
+Run `pnpm brick` from the repository root to open the command menu. Type to find a command, use ↑ and ↓ to move between matches, and press Enter to run it. In CI, run a command directly with `pnpm brick icon-unused`. Add `--config=./path/to/cli.config.ts` to use a different config.
+
 ### Unused icons
 
-Run `pnpm lint:icon` to check unused and duplicate SVGs in the playground, in that order. The duplicate check runs only when the unused check passes. For another Nuxt app, run `brick icon-unused --app <app-directory>` and `brick icon-duplicate <icons-directory>`. The unused check reads `brickflowUi.iconsPath` from the app's `nuxt.config.ts`.
+Run `pnpm lint:icon` to check unused and duplicate SVGs in the playground, in that order. The duplicate check runs only when the unused check passes. Set `iconUnused.apps` and `iconDuplicate.apps` in [cli.config.ts](cli.config.ts) to check other Nuxt projects. Both checks read `brickflowUi.iconsPath` from each project's `nuxt.config.ts` and report results per project.
 
-Run `pnpm lint:component` to find unused auto-imported Nuxt components across local projects. Use `brick component-unused --app <app-directory>` to report one project's components while still checking its layer consumers.
+Run `pnpm lint:component` to find unused auto-imported Nuxt components across local projects. Set `componentUnused.app` in `cli.config.ts` to report one project's components while still checking its layer consumers.
 
 The check counts literal values passed to component props typed as `IconName`, fields typed as `IconName` in `defineUiConfig`, and the declared results of `parseIcon`. Unrelated text and UI component demos do not count. Unused SVGs, unknown names, and dynamic icon expressions without a declaration fail the command. Terminal output uses colors and links to each SVG; when redirected, it prints plain `path:line` references. `NO_COLOR` disables colors.
 
