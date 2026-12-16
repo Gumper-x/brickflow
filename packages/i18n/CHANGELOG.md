@@ -1,5 +1,11 @@
 # @brickflow/i18n
 
+## 0.0.78
+
+### Patch Changes
+
+- Latest update
+
 ## 0.0.77
 
 ### Patch Changes

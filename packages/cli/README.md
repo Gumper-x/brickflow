@@ -20,7 +20,7 @@ brick icon-unused --config=./path/to/cli.config.ts
 | `component-unused` | Optional `componentUnused.root` sets the scan directory. Optional `componentUnused.app` limits the report to one app. |
 | `icon-duplicate` | `iconDuplicate.apps` lists the Nuxt project paths to check for duplicate SVGs. |
 | `icon-unused` | `iconUnused.apps` lists the Nuxt project paths to check for unused SVGs. |
-| `latest` | Optional `latest.filters` lists package names or wildcard patterns. With no filters, all dependencies are considered. |
+| `latest` | In a terminal, choose all packages or only `@brickflow/*`. In CI, all dependencies are considered. Set `latest.ignore` to skip package names or wildcard patterns in either mode. |
 | `svg-fix` | `svgFix.paths` lists directories or SVG files. Optional `svgFix.verbose` shows applied auto-fixes. |
 | `translate-sync`, `translate-context`, `translate` | `translate.apps` lists application paths or globs. The AI commands use the configured `translate.provider`, `translate.model`, `translate.apiKey`, and `translate.productContext`. `translate` requires `translate.locales`, including `en`. |
 | `types` | Set `types.paths`, `types.typeName`, `types.outputFile`, and `types.replacePattern`. The replacement pattern can be a string or a regular expression. |

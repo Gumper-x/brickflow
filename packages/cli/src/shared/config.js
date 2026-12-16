@@ -14,7 +14,7 @@ const sections = {
   componentUnused: { app: isString, root: isString },
   iconDuplicate: { apps: isStringList },
   iconUnused: { apps: isStringList },
-  latest: { filters: isStringList },
+  latest: { ignore: isStringList },
   svgFix: { paths: isStringList, verbose: isBoolean },
   translate: {
     apiKey: (value) => typeof value === 'string',

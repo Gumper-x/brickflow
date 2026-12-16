@@ -7,6 +7,9 @@ export default {
   iconUnused: {
     apps: ["./apps/playground"],
   },
+  latest: {
+    ignore: ['typescript'],
+  },
   svgFix: {
     paths: ["./apps/playground/icons"],
   },

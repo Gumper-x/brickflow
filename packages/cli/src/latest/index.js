@@ -1,3 +1,4 @@
+import { cancel, isCancel, select } from '@clack/prompts'
 import { exec } from 'child_process'
 import fs from 'fs'
 import { globSync } from 'glob'
@@ -5,13 +6,18 @@ import { globSync } from 'glob'
 import { loadCliConfig } from '../shared/config.js'
 
 const { config, root } = await loadCliConfig()
-const filters = config.latest?.filters ?? []
+const filters = await selectPackageFilters()
+if (isCancel(filters)) {
+  cancel('No packages updated')
+  process.exit(130)
+}
+
 const packageJsonPaths = globSync('**/package.json', {
   absolute: true,
   cwd: root,
   ignore: ['**/node_modules/**'],
 }).sort()
-const latestVersions = await readLatestVersions(packageJsonPaths, filters)
+const latestVersions = await readLatestVersions(packageJsonPaths, filters, config.latest?.ignore ?? [])
 
 if (latestVersions.size === 0) {
   const scopeLabel = filters.length > 0 ? ` matching "${filters.join('", "')}"` : ''
@@ -33,8 +39,9 @@ for await (const packageJsonPath of packageJsonPaths) {
     }),
   )
 
-  updateJson(packageJson, latestVersions)
-  fs.writeFileSync(packageJsonPath, `${JSON.stringify(packageJson, null, 2)}\n`)
+  if (updateJson(packageJson, latestVersions)) {
+    fs.writeFileSync(packageJsonPath, `${JSON.stringify(packageJson, null, 2)}\n`)
+  }
 
   const percent = Math.round((index * 100) / packageJsonPaths.length)
   process.stdout.write(`\r💎 Updating: [${'🔩'.repeat((percent * 10) / 100)}]  ${percent}%`)
@@ -70,7 +77,7 @@ function escapeRegex(value) {
 }
 
 function isWorkspaceVersion(value) {
-  return value === 'workspace:*' || value === 'workspace: *'
+  return typeof value === 'string' && value.startsWith('workspace:')
 }
 
 function matchesAnyFilter(packageName, packageFilters) {
@@ -101,8 +108,10 @@ function readLatestVersion(packageName) {
   })
 }
 
-async function readLatestVersions(filePaths, packageFilters) {
-  const packageNames = collectPackageNames(filePaths, packageFilters)
+async function readLatestVersions(filePaths, packageFilters, ignoredPackages) {
+  const packageNames = collectPackageNames(filePaths, packageFilters).filter(
+    (name) => !ignoredPackages.some((pattern) => matchesFilter(name, pattern)),
+  )
   const versionsMap = new Map()
 
   await Promise.all(
@@ -118,28 +127,37 @@ async function readLatestVersions(filePaths, packageFilters) {
   return versionsMap
 }
 
+async function selectPackageFilters() {
+  if (!process.stdin.isTTY || !process.stdout.isTTY) {
+    return []
+  }
+
+  const brickflow = ['@brickflow/*']
+  return await select({
+    initialValue: brickflow,
+    message: 'Which packages should be updated?',
+    options: [
+      { hint: '@brickflow/*', label: 'Brickflow packages only', value: brickflow },
+      { label: 'All packages', value: [] },
+    ],
+    withGuide: false,
+  })
+}
+
 function shouldUpdateDependency(packageName, version, packageFilters) {
   return !isWorkspaceVersion(version) && matchesAnyFilter(packageName, packageFilters)
 }
 
 function updateJson(jsonData, versionsMap) {
-  for (const [dependencyName, version] of Object.entries(jsonData.dependencies || {})) {
-    if (isWorkspaceVersion(version)) {
-      continue
-    }
-
-    if (versionsMap.has(dependencyName)) {
-      jsonData.dependencies[dependencyName] = versionsMap.get(dependencyName)
-    }
-  }
-
-  for (const [dependencyName, version] of Object.entries(jsonData.devDependencies || {})) {
-    if (isWorkspaceVersion(version)) {
-      continue
-    }
-
-    if (versionsMap.has(dependencyName)) {
-      jsonData.devDependencies[dependencyName] = versionsMap.get(dependencyName)
+  let changed = false
+  for (const dependencies of [jsonData.dependencies, jsonData.devDependencies]) {
+    for (const [name, version] of Object.entries(dependencies ?? {})) {
+      const latestVersion = versionsMap.get(name)
+      if (latestVersion && version !== latestVersion && !isWorkspaceVersion(version)) {
+        dependencies[name] = latestVersion
+        changed = true
+      }
     }
   }
+  return changed
 }
