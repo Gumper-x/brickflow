@@ -299,8 +299,9 @@ export default defineNuxtModule<ModuleOptions>({
         const viteRoot = nuxt.options.vite.root ?? nuxt.options.srcDir
         const source = relative(viteRoot, getIconFontWoff2Path(iconFont.outputDir)).replaceAll('\\', '/')
         const font = manifest[source]
-        if (font && manifest[font.file]) {
-          manifest[font.file].preload = true
+        const fontEntry = font && manifest[font.file]
+        if (fontEntry) {
+          fontEntry.preload = true
         }
       })
     }
