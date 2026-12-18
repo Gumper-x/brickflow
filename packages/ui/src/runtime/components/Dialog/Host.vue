@@ -248,7 +248,7 @@
       return
     }
     const totalY = touch.clientY - touchStartY
-    if (Math.abs(totalY) <= 4 || Math.abs(touch.clientX - touchStartX) > Math.abs(totalY) || deltaY === 0) {
+    if (Math.abs(totalY) <= 4 || Math.abs(touch.clientX - touchStartX) > Math.abs(totalY) || deltaY <= 0) {
       return
     }
     const panel = (event.currentTarget as HTMLElement).parentElement?.querySelector('[data-dialog-panel]')
@@ -256,11 +256,7 @@
       return
     }
     const scrollables = scrollableAncestors(touchTarget, panel)
-    const remaining = scrollables.reduce(
-      (total, element) =>
-        total + (deltaY > 0 ? element.scrollTop : element.scrollHeight - element.clientHeight - element.scrollTop),
-      0,
-    )
+    const remaining = scrollables.reduce((total, element) => total + element.scrollTop, 0)
     if (remaining > 1) {
       return
     }
