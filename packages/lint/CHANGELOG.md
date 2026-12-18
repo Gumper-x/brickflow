@@ -1,5 +1,11 @@
 # @brickflow/lint
 
+## 0.0.80
+
+### Patch Changes
+
+- Preload icon
+
 ## 0.0.79
 
 ### Patch Changes

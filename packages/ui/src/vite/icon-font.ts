@@ -1,4 +1,5 @@
 import { readdir } from 'node:fs/promises'
+import { join } from 'node:path'
 
 import {
   generateIcons,
@@ -41,6 +42,8 @@ export const getIconFontNames = async (inputDir: string): Promise<string[]> => {
 
 export const getIconFontCssPath = (outputDir: string): string =>
   getGeneratedIconFontCssPath(outputDir, ICON_FONT_NAME)
+
+export const getIconFontWoff2Path = (outputDir: string): string => join(outputDir, `${ICON_FONT_NAME}.woff2`)
 
 export const createIconFontAssetsInlineLimit = (
   outputDir: string,

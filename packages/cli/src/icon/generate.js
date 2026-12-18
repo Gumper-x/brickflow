@@ -66,6 +66,8 @@ function minifyCss(css) {
 function normalizeGeneratedCss(css) {
   return `${css
     .replace(/"/g, "'")
+    // Vite fingerprints the emitted WOFF2 file. Keep its CSS URL identical to the preload URL.
+    .replace(/(\.woff2)\?[a-f0-9]+(?='\))/, '$1')
     .replace(/^ {4}/gm, '  ')
     .replace(/(@font-face\s*\{\s*font-family:[^;]+;)/, '$1\n  font-display: swap;')
     .replace(/src: ([^\n]+),\n([^\n]+),\n([^\n]+);/, 'src:\n    $1,\n    $2,\n    $3;')

@@ -20,6 +20,7 @@ import {
   createIconFontAssetsInlineLimit,
   getIconFontCssPath,
   getIconFontNames,
+  getIconFontWoff2Path,
   type ViteAssetsInlineLimit,
 } from './vite/icon-font'
 import { brickflowUiTailwindVariantPlugin } from './vite/tailwind-variant'
@@ -293,6 +294,15 @@ export default defineNuxtModule<ModuleOptions>({
 
     if (iconFont) {
       nuxt.options.css.push(getIconFontCssPath(iconFont.outputDir))
+
+      nuxt.hook('build:manifest', (manifest) => {
+        const viteRoot = nuxt.options.vite.root ?? nuxt.options.srcDir
+        const source = relative(viteRoot, getIconFontWoff2Path(iconFont.outputDir)).replaceAll('\\', '/')
+        const font = manifest[source]
+        if (font && manifest[font.file]) {
+          manifest[font.file].preload = true
+        }
+      })
     }
 
     const loadConfig = createJiti(import.meta.url, {
