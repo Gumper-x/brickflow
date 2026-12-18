@@ -150,31 +150,31 @@
       <div class="grid gap-2 rounded-lg bg-plain-100 p-3 text-sm font-medium text-plain-700">
         <p
           v-if="screen.dk"
-          :class="screen.dkClass"
+          class="lp:hidden!"
         >
           dk: 1440px and up
         </p>
         <p
           v-if="screen.lp"
-          :class="screen.lpClass"
+          class="dk:hidden! tb:hidden!"
         >
           lp: 1024px–1439px
         </p>
         <p
           v-if="screen.tb"
-          :class="screen.tbClass"
+          class="not-tb:hidden! mb:hidden!"
         >
           tb: 768px–1023px
         </p>
         <p
           v-if="screen.mb"
-          :class="screen.mbClass"
+          class="not-mb:hidden! ms:hidden!"
         >
           mb: 480px–767px
         </p>
         <p
           v-if="screen.ms"
-          :class="screen.msClass"
+          class="not-ms:hidden!"
         >
           ms: under 480px
         </p>

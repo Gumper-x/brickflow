@@ -98,23 +98,25 @@
       </p>
       <div class="grid gap-2 rounded-lg bg-plain-100 p-3 text-sm font-medium text-plain-700">
         TEST LINT
-        <p
-          v-if="screen.lp && clicks === 2"
-          :class="screen.lpClass"
-        >
-          lp: 1024px–1439px
-        </p>
+        <div v-if="clicks === 2">
+          <p
+            v-if="screen.lp"
+            class="dk:hidden! tb:hidden!"
+          >
+            lp: 1024px–1439px
+          </p>
+        </div>
         <p
           v-if="screen.lp"
-          :class="screen.lpClass"
+          class="dk:hidden! tb:hidden!"
         >
           lp: 1024px–1439px
         </p>
         <p
-          v-if="clicks === 2 || (screen.lp && screen.mb)"
-          :class="(screen.lpClass, screen.mbClass)"
+          v-if="screen.mb || screen.lp"
+          class="dk:hidden! tb:not-mb:hidden! ms:hidden!"
         >
-          lp: 1024px–1439px
+          mb or lp: 480px–767px, 1024px–1439px
         </p>
       </div>
     </section>
