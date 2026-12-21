@@ -6,6 +6,7 @@
   const UI_CONFIG = defineUiConfig<{
     arrowIconName: IconName
     checkIconName: IconName
+    closeIconName: IconName
     loadingIconName: IconName
     placement: Record<ScreenKey, 'dialog' | 'popover'>
     searchIconName: IconName
@@ -19,6 +20,8 @@
 
   export interface SelectItem {
     disabled: boolean
+    group: string
+    groupTitle: string
     id: string
     label: string
     option: Record<string, unknown>
@@ -62,10 +65,15 @@
       descriptionError?: string
       disabled?: boolean
       emptyText?: string
+      /** Option field to group by (default `group`); options without it stay ungrouped. */
+      groupKey?: Extract<keyof T, string>
+      /** Group header titles by group key; a group without a title shows its key. */
+      groupTitles?: Record<string, string>
       icon?: IconName
       label?: string
       labelKey?: Extract<keyof T, string>
       loading?: boolean
+      maxHeight?: number | string
       onChange?: (value: SelectValue, option: T) => void
       onOpenChange?: (open: boolean) => void
       options: T[]
@@ -74,20 +82,26 @@
       required?: boolean
       rules?: Rule<null | SelectValue>[]
       searchable?: boolean
+      /** Search also matches group titles: a matching group shows all its options. */
+      searchGroups?: boolean
       searchPlaceholder?: string
       size?: SelectSize
       title?: string
       value?: null | SelectValue
       valueKey?: Extract<keyof T, string>
       variant?: SelectVariant
+      withClose?: boolean
     }>(),
     {
       description: undefined,
       descriptionError: undefined,
       emptyText: undefined,
+      groupKey: undefined,
+      groupTitles: undefined,
       icon: undefined,
       label: undefined,
       labelKey: undefined,
+      maxHeight: undefined,
       onChange: undefined,
       onOpenChange: undefined,
       placeholder: undefined,
@@ -141,13 +155,31 @@
 
   const items = computed<SelectItem[]>(() => {
     const search = query.value.trim().toLowerCase()
+    const searchFields = (option: T): string[] => [
+      optionLabel(option),
+      String(optionValue(option)),
+      ...(props.searchGroups ? [optionGroupTitle(option)] : []),
+    ]
     const matches = (option: T): boolean =>
-      optionLabel(option).toLowerCase().includes(search) ||
-      String(optionValue(option)).toLowerCase().includes(search)
+      searchFields(option).some((field) => field.toLowerCase().includes(search))
     const visible = props.searchable && search ? props.options.filter(matches) : props.options
+    const byGroup = new Map<string, T[]>()
 
-    return visible.map((option, index) => ({
+    for (const option of visible) {
+      const group = optionGroup(option)
+      const list = byGroup.get(group)
+      if (list) {
+        list.push(option)
+      } else {
+        byGroup.set(group, [option])
+      }
+    }
+    const ordered = [...byGroup.values()].flat()
+
+    return ordered.map((option, index) => ({
       disabled: Boolean(option.disabled),
+      group: optionGroup(option),
+      groupTitle: optionGroupTitle(option),
       id: `${triggerId.value}-option-${index}`,
       label: optionLabel(option),
       option,
@@ -193,6 +225,7 @@
     items: items.value,
     listboxId: listboxId.value,
     loading: props.loading,
+    maxHeight: props.maxHeight,
     onActive: (index) => {
       activeIndex.value = index
     },
@@ -289,6 +322,16 @@
     setOpen(!open.value)
   }
 
+  function optionGroup(option: T): string {
+    const group = option[props.groupKey ?? 'group']
+    return typeof group === 'string' || typeof group === 'number' ? String(group) : ''
+  }
+
+  function optionGroupTitle(option: T): string {
+    const group = optionGroup(option)
+    return props.groupTitles?.[group] ?? group
+  }
+
   function optionLabel(option: T): string {
     return String(option[props.labelKey ?? 'title'] ?? '')
   }
@@ -334,8 +377,14 @@
     if (mode.value === 'dialog') {
       dialogId = dialog.open(SelectDialog, () => ({
         ...listProps.value,
-        slots: { empty: slots.empty as FunctionalComponent, option: slots.option as FunctionalComponent },
+        onClose: () => setOpen(false),
+        slots: {
+          empty: slots.empty as FunctionalComponent,
+          group: slots.group as FunctionalComponent,
+          option: slots.option as FunctionalComponent,
+        },
         title: props.title,
+        withClose: props.withClose,
       })).id
     }
   })
@@ -469,6 +518,16 @@
             :selected="scope.selected"
             :active="scope.active"
             :disabled="scope.disabled"
+          />
+        </template>
+        <template
+          v-if="$slots.group"
+          #group="scope"
+        >
+          <slot
+            name="group"
+            :group="scope.group"
+            :title="scope.title"
           />
         </template>
         <template

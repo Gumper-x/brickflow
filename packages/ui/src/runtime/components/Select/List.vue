@@ -1,6 +1,20 @@
 <script lang="ts">
   import type { SelectItem, SelectSize } from './index.vue'
 
+  /** Consecutive items of one group; ungrouped items form one group with an empty key and no header. */
+  export interface SelectGroup {
+    entries: SelectGroupEntry[]
+    id: string
+    key: string
+    title: string
+  }
+
+  /** `index` is the item position in the flat `items` list. */
+  export interface SelectGroupEntry {
+    index: number
+    item: SelectItem
+  }
+
   export interface SelectListProps {
     activeId?: string
     autofocus?: boolean
@@ -8,6 +22,7 @@
     items: SelectItem[]
     listboxId: string
     loading?: boolean
+    maxHeight?: number | string
     onActive: (index: number) => void
     onKeydown: (event: KeyboardEvent) => void
     onSearch: (query: string) => void
@@ -49,6 +64,28 @@
     'aria-label': props.searchPlaceholder,
     enterkeyhint: 'search',
     role: 'combobox',
+  }))
+
+  const groups = computed(() => {
+    const result: SelectGroup[] = []
+    props.items.forEach((item, index) => {
+      const last = result.at(-1)
+      if (last?.key === item.group) {
+        last.entries.push({ index, item })
+      } else {
+        result.push({
+          entries: [{ index, item }],
+          id: `${item.id}-group`,
+          key: item.group,
+          title: item.groupTitle,
+        })
+      }
+    })
+    return result
+  })
+
+  const optionsStyle = computed(() => ({
+    maxHeight: typeof props.maxHeight === 'number' ? `${props.maxHeight}px` : props.maxHeight,
   }))
 
   function optionClass(item: SelectItem): string {
@@ -100,37 +137,61 @@
       :id="props.listboxId"
       ref="listboxRef"
       :class="UI_STYLE.options"
+      :style="optionsStyle"
       :aria-busy="props.loading ? 'true' : undefined"
       role="listbox"
       tabindex="-1"
     >
       <div
-        v-for="(item, index) in props.items"
-        :id="item.id"
-        :key="item.id"
-        :class="optionClass(item)"
-        :aria-selected="item.selected ? 'true' : 'false'"
-        :aria-disabled="item.disabled ? 'true' : undefined"
-        role="option"
-        @click="!item.disabled && props.onSelect(item)"
-        @mousedown.prevent
-        @pointermove="!item.disabled && item.id !== props.activeId && props.onActive(index)"
+        v-for="group in groups"
+        :key="group.id"
+        class="flex flex-col gap-0.5"
+        :role="group.key ? 'group' : 'presentation'"
+        :aria-labelledby="group.key ? group.id : undefined"
       >
-        <slot
-          name="option"
-          :option="item.option"
-          :selected="item.selected"
-          :active="item.id === props.activeId"
-          :disabled="item.disabled"
+        <span
+          v-if="group.key"
+          :id="group.id"
+          :class="UI_STYLE.groupLabel"
+          role="presentation"
+          @mousedown.prevent
         >
-          {{ item.label }}
-        </slot>
-        <Icon
-          v-if="item.selected"
-          :name="UI_CONFIG.checkIconName"
-          :class="UI_STYLE.optionCheck"
-          aria-hidden="true"
-        />
+          <slot
+            name="group"
+            :group="group.key"
+            :title="group.title"
+          >
+            {{ group.title }}
+          </slot>
+        </span>
+        <div
+          v-for="{ index, item } in group.entries"
+          :id="item.id"
+          :key="item.id"
+          :class="optionClass(item)"
+          :aria-selected="item.selected ? 'true' : 'false'"
+          :aria-disabled="item.disabled ? 'true' : undefined"
+          role="option"
+          @click="!item.disabled && props.onSelect(item)"
+          @mousedown.prevent
+          @pointermove="!item.disabled && item.id !== props.activeId && props.onActive(index)"
+        >
+          <slot
+            name="option"
+            :option="item.option"
+            :selected="item.selected"
+            :active="item.id === props.activeId"
+            :disabled="item.disabled"
+          >
+            {{ item.label }}
+          </slot>
+          <Icon
+            v-if="item.selected"
+            :name="UI_CONFIG.checkIconName"
+            :class="UI_STYLE.optionCheck"
+            aria-hidden="true"
+          />
+        </div>
       </div>
     </div>
 
