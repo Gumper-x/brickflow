@@ -472,6 +472,7 @@
 
       <span
         v-if="selectedOption"
+        class="min-w-0 flex-1"
         :class="UI_STYLE.value"
       >
         <slot
@@ -483,6 +484,7 @@
       </span>
       <span
         v-else
+        class="min-w-0 flex-1"
         :class="UI_STYLE.placeholder"
       >
         {{ props.placeholder }}
