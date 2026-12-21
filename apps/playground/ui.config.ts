@@ -433,7 +433,7 @@ export default defineBrickflowUi({
         'relative flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 pr-8 text-plain-200 transition-colors duration-100 select-none',
       optionCheck: 'absolute right-2.5 text-base text-main-400',
       options: 'flex max-h-72 min-h-0 flex-col gap-0.5 overflow-y-auto overscroll-contain outline-none',
-      placeholder: 'min-w-0 flex-1 truncate text-left text-plain-500',
+      placeholder: 'truncate text-left text-plain-500',
       popover: 'flex w-(--popover-reference-width) max-w-none min-w-40 flex-col overflow-hidden p-1.5',
       required: 'ml-0.5 text-danger-500',
       search: 'shrink-0',
@@ -472,7 +472,7 @@ export default defineBrickflowUi({
       trailing: 'inline-flex shrink-0 items-center text-plain-500',
       trigger:
         'relative flex w-full min-w-0 cursor-pointer items-center gap-2 text-left transition-colors duration-150 outline-none ring-inset focus-visible:ring-2 focus-visible:ring-main-500',
-      value: 'flex min-w-0 flex-1 items-center gap-2 truncate text-plain-200',
+      value: 'flex items-center gap-2 truncate text-plain-200',
       variant: {
         ghost: 'bg-transparent px-1 hover:bg-plain-900',
         solid: 'global-border-gradient global-border-gradient-half bg-plain-900 hover:bg-plain-800/80',
