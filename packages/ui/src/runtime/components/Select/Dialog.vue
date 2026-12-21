@@ -5,11 +5,11 @@
 
   /**
    * The dialog host renders this component, not the select,
-   * so the select passes its `option` and `empty` slots as a prop.
+   * so the select passes its `option`, `group` and `empty` slots as a prop.
    */
   const props = defineProps<
     SelectListProps & {
-      slots: { empty?: FunctionalComponent; option?: FunctionalComponent }
+      slots: { empty?: FunctionalComponent; group?: FunctionalComponent; option?: FunctionalComponent }
       title?: string
     }
   >()
@@ -40,6 +40,15 @@
       >
         <component
           :is="props.slots.option"
+          v-bind="scope"
+        />
+      </template>
+      <template
+        v-if="props.slots.group"
+        #group="scope"
+      >
+        <component
+          :is="props.slots.group"
           v-bind="scope"
         />
       </template>

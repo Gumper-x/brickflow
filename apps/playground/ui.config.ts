@@ -423,6 +423,8 @@ export default defineBrickflowUi({
       dialog: 'flex min-h-48 flex-col gap-3 px-4 pt-2 pb-4 outline-none',
       dialogTitle: 'truncate font-semibold text-plain-100',
       empty: 'px-3 py-2 text-center text-sm text-plain-500',
+      group: 'flex flex-col gap-0.5',
+      groupLabel: 'px-2.5 pt-2 pb-1 text-xs font-medium text-plain-500 select-none',
       label: 'w-fit pl-0.5 font-medium text-plain-300',
       leading: 'inline-flex shrink-0 items-center text-plain-500',
       list: 'flex min-h-0 flex-1 flex-col gap-1.5',
