@@ -422,11 +422,8 @@ export default defineBrickflowUi({
       base: 'relative flex w-full min-w-0 flex-col gap-1.5 font-sans',
       description: 'pl-0.5 text-plain-500',
       dialog: 'flex min-h-48 flex-col gap-3 px-4 pt-2 pb-4 outline-none',
-      dialogClose: 'ml-auto shrink-0',
-      dialogHeader: 'flex items-center gap-2',
-      dialogTitle: 'min-w-0 flex-1 truncate font-semibold text-plain-100',
+      dialogTitle: 'truncate font-semibold text-plain-100',
       empty: 'px-3 py-2 text-center text-sm text-plain-500',
-      group: 'flex flex-col gap-0.5',
       groupLabel: 'pt-2 pr-2.5 pb-1 text-xs font-medium text-plain-500 select-none',
       label: 'w-fit pl-0.5 font-medium text-plain-300',
       leading: 'inline-flex shrink-0 items-center text-plain-500',
@@ -439,7 +436,7 @@ export default defineBrickflowUi({
       placeholder: 'min-w-0 flex-1 truncate text-left text-plain-500',
       popover: 'flex w-(--popover-reference-width) max-w-none min-w-40 flex-col overflow-hidden p-1.5',
       required: 'ml-0.5 text-danger-500',
-      search: 'min-w-0 flex-1',
+      search: 'shrink-0',
       size: {
         lg: {
           description: 'text-sm',

@@ -145,7 +145,7 @@
       <div
         v-for="group in groups"
         :key="group.id"
-        :class="UI_STYLE.group"
+        class="flex flex-col gap-0.5"
         :role="group.key ? 'group' : 'presentation'"
         :aria-labelledby="group.key ? group.id : undefined"
       >

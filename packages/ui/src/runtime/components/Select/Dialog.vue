@@ -36,17 +36,18 @@
   >
     <div
       v-if="props.title || props.withClose"
-      :class="UI_STYLE.dialogHeader"
+      class="flex items-center gap-2"
     >
       <p
         v-if="props.title"
+        class="min-w-0 flex-1"
         :class="UI_STYLE.dialogTitle"
       >
         {{ props.title }}
       </p>
       <Button
         v-if="props.withClose"
-        :class="UI_STYLE.dialogClose"
+        class="ml-auto shrink-0"
         :icon="UI_CONFIG.closeIconName"
         color="plain"
         variant="soft"

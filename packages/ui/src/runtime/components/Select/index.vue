@@ -163,8 +163,18 @@
     const matches = (option: T): boolean =>
       searchFields(option).some((field) => field.toLowerCase().includes(search))
     const visible = props.searchable && search ? props.options.filter(matches) : props.options
-    const groups = [...new Set(visible.map(optionGroup))]
-    const ordered = groups.flatMap((group) => visible.filter((option) => optionGroup(option) === group))
+    const byGroup = new Map<string, T[]>()
+
+    for (const option of visible) {
+      const group = optionGroup(option)
+      const list = byGroup.get(group)
+      if (list) {
+        list.push(option)
+      } else {
+        byGroup.set(group, [option])
+      }
+    }
+    const ordered = [...byGroup.values()].flat()
 
     return ordered.map((option, index) => ({
       disabled: Boolean(option.disabled),
