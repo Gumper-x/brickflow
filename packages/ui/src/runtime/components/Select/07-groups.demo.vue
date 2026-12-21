@@ -48,7 +48,7 @@
     >
       <template #group="{ group, title }">
         <span class="tracking-wide uppercase">{{ title }}</span>
-        <span class="ml-1 text-plain-600">{{ group }}</span>
+        <span class="text-plain-600 ml-1">{{ group }}</span>
       </template>
     </Select>
   </div>
