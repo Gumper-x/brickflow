@@ -1,6 +1,9 @@
 <script setup lang="ts">
   import { computed, type FunctionalComponent } from 'vue'
 
+  import type { IconName } from '#brickflow-ui'
+
+  import Button from '../Button/index.vue'
   import List, { type SelectListProps } from './List.vue'
 
   /**
@@ -9,13 +12,17 @@
    */
   const props = defineProps<
     SelectListProps & {
+      onClose: () => void
       slots: { empty?: FunctionalComponent; group?: FunctionalComponent; option?: FunctionalComponent }
       title?: string
+      withClose?: boolean
     }
   >()
 
+  const UI_CONFIG = defineUiConfig<{ closeIconName: IconName }>()
+
   const listProps = computed<SelectListProps>(() => {
-    const { slots: _slots, title: _title, ...rest } = props
+    const { onClose: _onClose, slots: _slots, title: _title, withClose: _withClose, ...rest } = props
     return rest
   })
 </script>
@@ -27,12 +34,28 @@
     tabindex="-1"
     data-dialog-autofocus
   >
-    <p
-      v-if="props.title"
-      :class="UI_STYLE.dialogTitle"
+    <div
+      v-if="props.title || props.withClose"
+      :class="UI_STYLE.dialogHeader"
     >
-      {{ props.title }}
-    </p>
+      <p
+        v-if="props.title"
+        :class="UI_STYLE.dialogTitle"
+      >
+        {{ props.title }}
+      </p>
+      <Button
+        v-if="props.withClose"
+        :class="UI_STYLE.dialogClose"
+        :icon="UI_CONFIG.closeIconName"
+        color="plain"
+        variant="soft"
+        size="sm"
+        aria-label="Close"
+        square
+        @click="props.onClose"
+      />
+    </div>
     <List v-bind="listProps">
       <template
         v-if="props.slots.option"

@@ -219,7 +219,6 @@
     onActive: (index) => {
       activeIndex.value = index
     },
-    onClose: () => setOpen(false),
     onKeydown,
     onSearch: (value) => {
       query.value = value
@@ -229,7 +228,6 @@
     searchable: props.searchable,
     searchPlaceholder: props.searchPlaceholder,
     size: props.size,
-    withClose: props.withClose && mode.value === 'dialog',
   }))
 
   function closeDialog(): void {
@@ -315,7 +313,8 @@
   }
 
   function optionGroup(option: T): string {
-    return String(option[props.groupKey ?? 'group'] ?? '')
+    const group = option[props.groupKey ?? 'group']
+    return typeof group === 'string' || typeof group === 'number' ? String(group) : ''
   }
 
   function optionGroupTitle(option: T): string {
@@ -368,12 +367,14 @@
     if (mode.value === 'dialog') {
       dialogId = dialog.open(SelectDialog, () => ({
         ...listProps.value,
+        onClose: () => setOpen(false),
         slots: {
           empty: slots.empty as FunctionalComponent,
           group: slots.group as FunctionalComponent,
           option: slots.option as FunctionalComponent,
         },
         title: props.title,
+        withClose: props.withClose,
       })).id
     }
   })

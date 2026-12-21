@@ -24,7 +24,6 @@
     loading?: boolean
     maxHeight?: number | string
     onActive: (index: number) => void
-    onClose: () => void
     onKeydown: (event: KeyboardEvent) => void
     onSearch: (query: string) => void
     onSelect: (item: SelectItem) => void
@@ -32,7 +31,6 @@
     searchable?: boolean
     searchPlaceholder?: string
     size: SelectSize
-    withClose?: boolean
   }
 </script>
 
@@ -42,7 +40,6 @@
 
   import type { IconName } from '#brickflow-ui'
 
-  import Button from '../Button/index.vue'
   import Icon from '../Icon/index.vue'
   import Input from '../Input/index.vue'
 
@@ -50,7 +47,6 @@
 
   const UI_CONFIG = defineUiConfig<{
     checkIconName: IconName
-    closeIconName: IconName
     loadingIconName: IconName
     searchIconName: IconName
     sizeClasses: Record<SelectSize, { option: string }>
@@ -122,36 +118,20 @@
 
 <template>
   <div :class="UI_STYLE.list">
-    <div
-      v-if="props.searchable || props.withClose"
-      :class="UI_STYLE.head"
-    >
-      <Input
-        v-if="props.searchable"
-        ref="searchRef"
-        :class="UI_STYLE.search"
-        :value="props.query"
-        :icon="UI_CONFIG.searchIconName"
-        :placeholder="props.searchPlaceholder"
-        :size="props.size"
-        v-bind="comboboxAttrs"
-        type="search"
-        autocomplete="off"
-        @input="props.onSearch"
-        @keydown="props.onKeydown"
-      />
-      <Button
-        v-if="props.withClose"
-        :class="UI_STYLE.close"
-        :icon="UI_CONFIG.closeIconName"
-        :size="props.size"
-        color="plain"
-        variant="soft"
-        aria-label="Close"
-        square
-        @click="props.onClose"
-      />
-    </div>
+    <Input
+      v-if="props.searchable"
+      ref="searchRef"
+      :class="UI_STYLE.search"
+      :value="props.query"
+      :icon="UI_CONFIG.searchIconName"
+      :placeholder="props.searchPlaceholder"
+      :size="props.size"
+      v-bind="comboboxAttrs"
+      type="search"
+      autocomplete="off"
+      @input="props.onSearch"
+      @keydown="props.onKeydown"
+    />
 
     <div
       :id="props.listboxId"
