@@ -1,5 +1,11 @@
 # @brickflow/i18n
 
+## 0.0.82
+
+### Patch Changes
+
+- UI select group
+
 ## 0.0.81
 
 ### Patch Changes
