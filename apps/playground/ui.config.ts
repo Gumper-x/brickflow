@@ -151,6 +151,7 @@ export default defineBrickflowUi({
     select: {
       arrowIconName: 'chevron-down',
       checkIconName: 'check',
+      closeIconName: 'x',
       loadingIconName: 'loading',
       placement: { dk: 'popover', lp: 'popover', mb: 'dialog', ms: 'dialog', tb: 'popover' },
       searchIconName: 'zoom-in',
@@ -419,12 +420,14 @@ export default defineBrickflowUi({
     select: {
       arrow: 'shrink-0 text-plain-500 transition-transform duration-200',
       base: 'relative flex w-full min-w-0 flex-col gap-1.5 font-sans',
+      close: 'ml-auto shrink-0',
       description: 'pl-0.5 text-plain-500',
       dialog: 'flex min-h-48 flex-col gap-3 px-4 pt-2 pb-4 outline-none',
       dialogTitle: 'truncate font-semibold text-plain-100',
       empty: 'px-3 py-2 text-center text-sm text-plain-500',
       group: 'flex flex-col gap-0.5',
-      groupLabel: 'px-2.5 pt-2 pb-1 text-xs font-medium text-plain-500 select-none',
+      groupLabel: 'pt-2 pr-2.5 pb-1 text-xs font-medium text-plain-500 select-none',
+      head: 'flex shrink-0 items-center gap-2',
       label: 'w-fit pl-0.5 font-medium text-plain-300',
       leading: 'inline-flex shrink-0 items-center text-plain-500',
       list: 'flex min-h-0 flex-1 flex-col gap-1.5',
@@ -436,7 +439,7 @@ export default defineBrickflowUi({
       placeholder: 'min-w-0 flex-1 truncate text-left text-plain-500',
       popover: 'flex w-(--popover-reference-width) max-w-none min-w-40 flex-col overflow-hidden p-1.5',
       required: 'ml-0.5 text-danger-500',
-      search: 'shrink-0',
+      search: 'min-w-0 flex-1',
       size: {
         lg: {
           description: 'text-sm',

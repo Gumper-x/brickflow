@@ -6,6 +6,7 @@
   const UI_CONFIG = defineUiConfig<{
     arrowIconName: IconName
     checkIconName: IconName
+    closeIconName: IconName
     loadingIconName: IconName
     placement: Record<ScreenKey, 'dialog' | 'popover'>
     searchIconName: IconName
@@ -89,6 +90,7 @@
       value?: null | SelectValue
       valueKey?: Extract<keyof T, string>
       variant?: SelectVariant
+      withClose?: boolean
     }>(),
     {
       description: undefined,
@@ -217,6 +219,7 @@
     onActive: (index) => {
       activeIndex.value = index
     },
+    onClose: () => setOpen(false),
     onKeydown,
     onSearch: (value) => {
       query.value = value
@@ -226,6 +229,7 @@
     searchable: props.searchable,
     searchPlaceholder: props.searchPlaceholder,
     size: props.size,
+    withClose: props.withClose && mode.value === 'dialog',
   }))
 
   function closeDialog(): void {

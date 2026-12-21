@@ -1,7 +1,7 @@
 <script lang="ts">
   export const uiDemo = {
     description:
-      'Options with a `group` field are grouped (rename the field with `groupKey`), `groupTitles` maps a group key to its header title, the `group({ group, title })` slot renders the header. `searchGroups` makes search match group titles too. `maxHeight` limits the list (number is px).',
+      'Options with a `group` field are grouped (rename the field with `groupKey`), `groupTitles` maps a group key to its header title, the `group({ group, title })` slot renders the header. `searchGroups` makes search match group titles too. `maxHeight` limits the list (number is px). `withClose` adds a close button to the dialog.',
     title: 'Groups and max height',
   }
 </script>
@@ -36,6 +36,7 @@
       title="City"
       searchGroups
       searchable
+      withClose
     />
     <Select
       v-model="city"
