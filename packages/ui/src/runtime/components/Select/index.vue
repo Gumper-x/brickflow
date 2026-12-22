@@ -1,11 +1,14 @@
 <script lang="ts">
   import type { IconName } from '#brickflow-ui'
 
+  import type Button from '../Button/index.vue'
+
   import { type ScreenKey, useScreen } from '../../composables/useScreen'
 
   const UI_CONFIG = defineUiConfig<{
     arrowIconName: IconName
     checkIconName: IconName
+    closeButton: SelectCloseButton
     closeIconName: IconName
     loadingIconName: IconName
     placement: Record<ScreenKey, 'dialog' | 'popover'>
@@ -15,6 +18,8 @@
     variantClasses: Record<string, string>
     variantDefault: string
   }>()
+
+  export type SelectCloseButton = Pick<InstanceType<typeof Button>['$props'], 'color' | 'size' | 'variant'>
 
   export type SelectConfig = typeof UI_CONFIG
 
@@ -73,7 +78,6 @@
       label?: string
       labelKey?: Extract<keyof T, string>
       loading?: boolean
-      maxHeight?: number | string
       onChange?: (value: SelectValue, option: T) => void
       onOpenChange?: (open: boolean) => void
       options: T[]
@@ -101,7 +105,6 @@
       icon: undefined,
       label: undefined,
       labelKey: undefined,
-      maxHeight: undefined,
       onChange: undefined,
       onOpenChange: undefined,
       placeholder: undefined,
@@ -225,7 +228,6 @@
     items: items.value,
     listboxId: listboxId.value,
     loading: props.loading,
-    maxHeight: props.maxHeight,
     onActive: (index) => {
       activeIndex.value = index
     },
