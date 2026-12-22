@@ -22,7 +22,6 @@
     items: SelectItem[]
     listboxId: string
     loading?: boolean
-    maxHeight?: number | string
     onActive: (index: number) => void
     onKeydown: (event: KeyboardEvent) => void
     onSearch: (query: string) => void
@@ -84,10 +83,6 @@
     return result
   })
 
-  const optionsStyle = computed(() => ({
-    maxHeight: typeof props.maxHeight === 'number' ? `${props.maxHeight}px` : props.maxHeight,
-  }))
-
   function optionClass(item: SelectItem): string {
     return twMerge(
       UI_STYLE.option,
@@ -137,7 +132,6 @@
       :id="props.listboxId"
       ref="listboxRef"
       :class="UI_STYLE.options"
-      :style="optionsStyle"
       :aria-busy="props.loading ? 'true' : undefined"
       role="listbox"
       tabindex="-1"

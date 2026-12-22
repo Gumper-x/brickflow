@@ -151,6 +151,7 @@ export default defineBrickflowUi({
     select: {
       arrowIconName: 'chevron-down',
       checkIconName: 'check',
+      closeButton: { color: 'plain', size: 'sm', variant: 'ghost' },
       closeIconName: 'x',
       loadingIconName: 'loading',
       placement: { dk: 'popover', lp: 'popover', mb: 'dialog', ms: 'dialog', tb: 'popover' },

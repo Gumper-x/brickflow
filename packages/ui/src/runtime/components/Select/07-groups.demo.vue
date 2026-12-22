@@ -1,8 +1,8 @@
 <script lang="ts">
   export const uiDemo = {
     description:
-      'Options with a `group` field are grouped (rename the field with `groupKey`), `groupTitles` maps a group key to its header title, the `group({ group, title })` slot renders the header. `searchGroups` makes search match group titles too. `maxHeight` limits the list (number is px). `withClose` adds a close button to the dialog.',
-    title: 'Groups and max height',
+      'Options with a `group` field are grouped (rename the field with `groupKey`), `groupTitles` maps a group key to its header title, the `group({ group, title })` slot renders the header. `searchGroups` makes search match group titles too. `withClose` adds a close button to the dialog.',
+    title: 'Groups',
   }
 </script>
 
@@ -29,9 +29,8 @@
     <Select
       v-model="city"
       :options="cities"
-      :maxHeight="100"
       :groupTitles="countries"
-      label="groupTitles + searchGroups + maxHeight"
+      label="groupTitles + searchGroups"
       searchPlaceholder="Search city or country"
       title="City"
       searchGroups
@@ -43,7 +42,6 @@
       :options="cities"
       :groupTitles="countries"
       label="group slot"
-      maxHeight="12rem"
       title="City"
     >
       <template #group="{ group, title }">

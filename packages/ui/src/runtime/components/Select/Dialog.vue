@@ -3,6 +3,8 @@
 
   import type { IconName } from '#brickflow-ui'
 
+  import type { SelectCloseButton } from './index.vue'
+
   import Button from '../Button/index.vue'
   import List, { type SelectListProps } from './List.vue'
 
@@ -19,7 +21,7 @@
     }
   >()
 
-  const UI_CONFIG = defineUiConfig<{ closeIconName: IconName }>()
+  const UI_CONFIG = defineUiConfig<{ closeButton: SelectCloseButton; closeIconName: IconName }>()
 
   const listProps = computed<SelectListProps>(() => {
     const { onClose: _onClose, slots: _slots, title: _title, withClose: _withClose, ...rest } = props
@@ -49,10 +51,7 @@
         v-if="props.withClose"
         class="ml-auto shrink-0"
         :icon="UI_CONFIG.closeIconName"
-        color="plain"
-        variant="soft"
-        size="sm"
-        aria-label="Close"
+        v-bind="UI_CONFIG.closeButton"
         square
         @click="props.onClose"
       />
