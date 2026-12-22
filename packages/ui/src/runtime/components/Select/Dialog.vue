@@ -50,9 +50,8 @@
         class="ml-auto shrink-0"
         :icon="UI_CONFIG.closeIconName"
         color="plain"
-        variant="soft"
+        variant="ghost"
         size="sm"
-        aria-label="Close"
         square
         @click="props.onClose"
       />
