@@ -93,6 +93,8 @@
     twMerge(UI_STYLE.base, sizeClasses[props.size], variantClasses[props.variant], attrs.class as string),
   )
 
+  const enterFromClass = `${UI_STYLE.animation.hidden} transition-none!`
+
   /** Set while `close` returns focus to the trigger, so hover mode does not reopen on that focus. */
   let restoringFocus = false
 
@@ -118,6 +120,34 @@
       clearTimeout(hoverTimer)
       hoverTimer = undefined
     }
+  }
+
+  function getStableRect(reference: HTMLElement): DOMRect {
+    const rect = reference.getBoundingClientRect()
+    const style = getComputedStyle(reference)
+    const matrix = new DOMMatrixReadOnly(style.transform)
+    const [scaleX = 1, scaleY = scaleX] = style.scale === 'none' ? [] : style.scale.split(' ').map(Number)
+    const x = matrix.a * scaleX
+    const y = matrix.d * scaleY
+    if (
+      matrix.b !== 0 ||
+      matrix.c !== 0 ||
+      x <= 0 ||
+      y <= 0 ||
+      !reference.offsetWidth ||
+      !reference.offsetHeight
+    ) {
+      return rect
+    }
+    const [originX = 0, originY = 0] = style.transformOrigin.split(' ').map(Number.parseFloat)
+    const width = rect.width / x
+    const height = rect.height / y
+    return new DOMRect(
+      rect.x + (originX / reference.offsetWidth) * (rect.width - width),
+      rect.y + (originY / reference.offsetHeight) * (rect.height - height),
+      width,
+      height,
+    )
   }
 
   function isInside(node: EventTarget | null): boolean {
@@ -229,7 +259,8 @@
 
   async function updatePosition(reference: HTMLElement, floating: HTMLElement): Promise<void> {
     let sizes = { availableHeight: 0, referenceWidth: 0 }
-    const { middlewareData, placement, x, y } = await computePosition(reference, floating, {
+    const stableReference = { contextElement: reference, getBoundingClientRect: () => getStableRect(reference) }
+    const { middlewareData, placement, x, y } = await computePosition(stableReference, floating, {
       middleware: [
         offset(UI_CONFIG.offset),
         flip({ padding: SCREEN_PADDING }),
@@ -325,7 +356,7 @@
   >
     <Transition
       :enterActiveClass="UI_STYLE.animation.enterActive"
-      :enterFromClass="UI_STYLE.animation.hidden"
+      :enterFromClass="enterFromClass"
       :leaveActiveClass="UI_STYLE.animation.leaveActive"
       :leaveToClass="UI_STYLE.animation.hidden"
       @afterLeave="onAfterLeave"
