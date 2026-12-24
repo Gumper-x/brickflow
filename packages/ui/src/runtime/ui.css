@@ -26,6 +26,12 @@
   }
 }
 
+@media (width >= 768px) {
+  .mobileHidden {
+    display: none !important;
+  }
+}
+
 @media (width >= 480px) {
   .msHidden {
     display: none !important;
