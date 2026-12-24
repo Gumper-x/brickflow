@@ -1,6 +1,8 @@
 // useScreen() ranges from narrow to wide. The Tailwind variants of the same names mean
 // "this range and narrower", so a run of hidden ranges is "below the top one, not below the bottom one".
 const SCREENS = ['ms', 'mb', 'tb', 'lp', 'dk']
+// Combined ranges of useScreen(): `screen.mobile` is `screen.ms || screen.mb`.
+const ALIASES = { mobile: ['ms', 'mb'] }
 const BELOW_VARIANTS = ['ms:', 'mb:', 'tb:', 'lp:', '']
 const ABOVE_VARIANTS = ['', 'not-ms:', 'not-mb:', 'not-tb:', 'dk:']
 const CONDITION_DIRECTIVES = new Set(['else-if', 'if', 'show'])
@@ -13,6 +15,10 @@ function collectKeys(node, keys = new Set()) {
   }
   if (isScreenMember(node) && SCREENS.includes(node.property.name)) {
     keys.add(node.property.name)
+    return keys
+  }
+  if (isScreenMember(node) && Object.hasOwn(ALIASES, node.property.name)) {
+    ALIASES[node.property.name].forEach((key) => keys.add(key))
     return keys
   }
   return null
@@ -113,7 +119,8 @@ const rule = {
     docs: { description: 'Keep the hiding classes of an element in sync with its v-if="screen.…" condition' },
     fixable: 'code',
     messages: {
-      complex: 'Screen conditions may only be `screen.a || screen.b`; put other conditions on a separate element.',
+      complex:
+        'Screen conditions may only be `screen.a || screen.b` (`screen.mobile` included); put other conditions on a separate element.',
       mismatch: 'This screen condition needs exactly these classes: {{ expected }}',
     },
     schema: [],

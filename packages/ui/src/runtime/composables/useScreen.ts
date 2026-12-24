@@ -82,6 +82,12 @@ const screen = {
   },
   mbClass: 'mbHidden',
 
+  get mobile() {
+    return state.ms || state.mb
+  },
+
+  mobileClass: 'mobileHidden',
+
   get ms() {
     return state.ms
   },
